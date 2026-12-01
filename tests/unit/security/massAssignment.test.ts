@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
+import * as changes from "@/modules/changes/service";
 import * as approvals from "@/modules/approvals/service";
 import * as knowledge from "@/modules/knowledge/service";
 import * as canned from "@/modules/cannedResponses/service";
@@ -18,7 +19,7 @@ import * as contracts from "@/modules/tickets/contracts";
 
 // Every request-body schema must be strict: an unknown key (isAdmin, requesterEmployeeId, status, version...) is a 400, never silently dropped
 // or, worse, passed to the database.
-const modules = { approvals, knowledge, canned, admin, groups, sla, inbox, archive, contracts, assign, changeStatus, messages, updateTicket };
+const modules = { changes, approvals, knowledge, canned, admin, groups, sla, inbox, archive, contracts, assign, changeStatus, messages, updateTicket };
 
 function unwrap(s: unknown): z.ZodType | null {
   let cur = s as { _zod?: { def: { type: string; in?: unknown; innerType?: unknown } } };
@@ -40,7 +41,7 @@ for (const [mod, exports] of Object.entries(modules))
 
 describe("request schemas are strict", () => {
   // Every schema a route parses a body with (grep "readJson(req)" in src/app/api). A new one must be added here or the route test below fails.
-  const BODY_SCHEMAS = ["ApprovalDecision", "ArchiveInput", "Assignment", "ArticleCreate", "ArticleStatus", "ArticleUpdate", "AssistedCreate", "CalendarCreate", "CannedCreate", "CannedUpdate", "CalendarUpdate", "CategoryCreate", "CategoryUpdate", "GroupCreate", "GroupUpdate", "HolidayAdd", "MarkRead", "MemberAdd", "MessageInput", "PolicyCreate", "PolicyUpdate", "SelfServiceCreate", "StatusChange", "TicketPatch"];
+  const BODY_SCHEMAS = ["ApprovalDecision", "ArchiveInput", "CabUpdate", "ChangeCreate", "ChangeDecision", "ChangeTicketLinkInput", "ChangeTransition", "ChangeUpdate", "Assignment", "ArticleCreate", "ArticleStatus", "ArticleUpdate", "AssistedCreate", "CalendarCreate", "CannedCreate", "CannedUpdate", "CalendarUpdate", "CategoryCreate", "CategoryUpdate", "GroupCreate", "GroupUpdate", "HolidayAdd", "MarkRead", "MemberAdd", "MessageInput", "PolicyCreate", "PolicyUpdate", "SelfServiceCreate", "StatusChange", "TicketPatch"];
   it("covers every body schema the routes use", () => {
     const names = new Set(objects.map(([n]) => n.split(".")[1]));
     for (const n of BODY_SCHEMAS) expect(names.has(n), `${n} not found or not an object schema`).toBe(true);

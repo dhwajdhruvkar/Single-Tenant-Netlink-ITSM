@@ -25,7 +25,7 @@ export default defineConfig({
     timeout: 60_000,
     env: {
       DATABASE_URL: E2E_DATABASE_URL, DIRECT_URL: E2E_DATABASE_URL, AUTH_SECRET: E2E_AUTH_SECRET, AUTH_TRUST_HOST: "true",
-      APP_ENV: "local", APP_BASE_URL: `http://localhost:${E2E_PORT}`, EMAIL_PROVIDER: "noop", APPROVALS_ENABLED: "true",
+      APP_ENV: "local", APP_BASE_URL: `http://localhost:${E2E_PORT}`, EMAIL_PROVIDER: "noop", APPROVALS_ENABLED: "true", CHANGES_ENABLED: "true",
       ENTRA_TENANT_ID: "11111111-1111-1111-1111-111111111111", ENTRA_CLIENT_ID: "22222222-2222-2222-2222-222222222222", ENTRA_CLIENT_SECRET: "e2e-not-used",
     },
   },

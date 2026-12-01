@@ -195,6 +195,9 @@ model Employee {
   notifications      Notification[]
   kbArticles         KnowledgeArticle[]        @relation("KbAuthor")
   kbVersions         KnowledgeArticleVersion[] @relation("KbEditor")
+  changesRequested   ChangeRequest[]           @relation("ChangeRequester")
+  changesOwned       ChangeRequest[]           @relation("ChangeOwner")
+  changeApprovals    ChangeApproval[]
   approvalsToDecide  Approval[]                @relation("Approver")
   approvalsRequested Approval[]                @relation("ApprovalRequester")
   // raw SQL migration: CREATE INDEX employee_search_trgm ON "Employee" USING gin ((lower("displayName"||' '||coalesce("mail",'')||' '||"userPrincipalName"||' '||coalesce("employeeNumber",''))) gin_trgm_ops);
@@ -253,6 +256,7 @@ model AssignmentGroup {
   categories         Category[]
   tickets            Ticket[]
   cannedResponses    CannedResponse[]
+  changes            ChangeRequest[]
 }
 
 model AssignmentGroupMember {
@@ -379,16 +383,17 @@ model Ticket {
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
 
-  requester       Employee         @relation("Requester", fields: [requesterEmployeeId], references: [id], onDelete: Restrict)
-  createdBy       Employee         @relation("CreatedBy", fields: [createdByEmployeeId], references: [id], onDelete: Restrict)
-  assignee        Employee?        @relation("Assignee", fields: [assigneeEmployeeId], references: [id], onDelete: SetNull)
-  assignmentGroup AssignmentGroup? @relation(fields: [assignmentGroupId], references: [id], onDelete: SetNull)
-  category        Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  slaPolicy       SlaPolicy?       @relation(fields: [slaPolicyId], references: [id], onDelete: SetNull)
+  requester       Employee           @relation("Requester", fields: [requesterEmployeeId], references: [id], onDelete: Restrict)
+  createdBy       Employee           @relation("CreatedBy", fields: [createdByEmployeeId], references: [id], onDelete: Restrict)
+  assignee        Employee?          @relation("Assignee", fields: [assigneeEmployeeId], references: [id], onDelete: SetNull)
+  assignmentGroup AssignmentGroup?   @relation(fields: [assignmentGroupId], references: [id], onDelete: SetNull)
+  category        Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  slaPolicy       SlaPolicy?         @relation(fields: [slaPolicyId], references: [id], onDelete: SetNull)
   messages        TicketMessage[]
   events          TicketEvent[]
   attachments     Attachment[]
   approvals       Approval[]
+  changeLinks     ChangeTicketLink[]
   // raw SQL: partial index for SLA sweeps
   // CREATE INDEX ticket_open_resolve_due ON "Ticket"("resolveDueAt") WHERE status IN ('new','assigned','in_progress') AND "archivedAt" IS NULL;
   // raw SQL: full-text  ALTER TABLE "Ticket" ADD COLUMN search tsvector GENERATED ALWAYS AS (to_tsvector('simple', coalesce(reference,'')||' '||subject||' '||description)) STORED; CREATE INDEX ticket_search ON "Ticket" USING gin(search);
@@ -631,4 +636,84 @@ model Approval {
 
   @@unique([ticketId, approverEmployeeId, step])
   @@index([approverEmployeeId, state, createdAt(sort: Desc)])
+}
+
+enum ChangeType {
+  standard
+  normal
+  emergency
+}
+
+enum ChangeStatus {
+  draft
+  submitted
+  approved
+  rejected
+  scheduled
+  implementing
+  completed
+  failed
+  closed
+  cancelled
+}
+
+/// A change request (Release 2, 15.3). The company's change process is unconfirmed: see docs/modules/change-management.md for the defaults.
+model ChangeRequest {
+  id                 String             @id @default(uuid()) @db.Uuid
+  number             BigInt             @unique @default(autoincrement())
+  reference          String             @unique // CHG0000001
+  type               ChangeType
+  status             ChangeStatus       @default(draft)
+  risk               Level
+  impact             Level
+  title              String             @db.VarChar(200)
+  description        String
+  implementationPlan String?
+  backoutPlan        String?
+  testPlan           String?
+  plannedStart       DateTime?
+  plannedEnd         DateTime?
+  actualStart        DateTime?
+  actualEnd          DateTime?
+  requestedById      String             @db.Uuid
+  ownerEmployeeId    String?            @db.Uuid
+  assignmentGroupId  String?            @db.Uuid
+  version            Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  archivedAt         DateTime?
+  requestedBy        Employee           @relation("ChangeRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  owner              Employee?          @relation("ChangeOwner", fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
+  group              AssignmentGroup?   @relation(fields: [assignmentGroupId], references: [id], onDelete: SetNull)
+  approvals          ChangeApproval[]
+  tickets            ChangeTicketLink[]
+
+  @@index([status, plannedStart])
+  @@index([plannedStart, plannedEnd])
+}
+
+/// One CAB member's decision on one change.
+model ChangeApproval {
+  id                 String        @id @default(uuid()) @db.Uuid
+  changeId           String        @db.Uuid
+  approverEmployeeId String        @db.Uuid
+  state              ApprovalState @default(pending)
+  comment            String?
+  decidedAt          DateTime?
+  createdAt          DateTime      @default(now())
+  change             ChangeRequest @relation(fields: [changeId], references: [id], onDelete: Cascade)
+  approver           Employee      @relation(fields: [approverEmployeeId], references: [id], onDelete: Restrict)
+
+  @@unique([changeId, approverEmployeeId])
+  @@index([approverEmployeeId, state])
+}
+
+model ChangeTicketLink {
+  changeId  String        @db.Uuid
+  ticketId  String        @db.Uuid
+  createdAt DateTime      @default(now())
+  change    ChangeRequest @relation(fields: [changeId], references: [id], onDelete: Cascade)
+  ticket    Ticket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@id([changeId, ticketId])
 }

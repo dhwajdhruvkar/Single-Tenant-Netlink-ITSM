@@ -31,7 +31,7 @@ test("1. an employee reports an issue with a screenshot", async () => {
   await p.getByRole("button", { name: "Submit ticket" }).click();
   await p.waitForURL(/\/my\/tickets\/INC\d+/);
   reference = p.url().match(/INC\d+/)![0];
-  await expect(p.getByText("Printer on floor 3 jams every page")).toBeVisible();
+  await expect(p.getByRole("heading", { name: /Printer on floor 3 jams every page/ })).toBeVisible();
   await expect(p.getByText("jam.png")).toBeVisible();
   const t = await prisma.ticket.findUniqueOrThrow({ where: { reference }, include: { attachments: true } });
   expect(t).toMatchObject({ requesterEmployeeId: employee.employeeId, createdByEmployeeId: employee.employeeId, status: "new" });

@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { listCannedForActor } from "@/modules/cannedResponses/service";
 import { can } from "@/modules/identity/permissions";
 import { getTicketDetail } from "@/modules/tickets/detail";
 import { listGroupsWithMembers } from "@/modules/tickets/queries";
@@ -25,6 +26,7 @@ export default async function DeskTicketPage({ params, searchParams }: { params:
 
   const ticket = await getTicketDetail(prisma, actor, reference.toUpperCase(), { policy });
   if (!ticket) notFound();
+  const canned = ticket.actions.canReply && can(actor.role, "canned.use") ? await listCannedForActor(prisma, actor) : [];
   const groups = ticket.actions.canAssign ? await listGroupsWithMembers(prisma) : [];
 
   return (
@@ -33,7 +35,7 @@ export default async function DeskTicketPage({ params, searchParams }: { params:
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div>
           <TicketDetailView ticket={ticket} created={created === "1"} />
-          {ticket.actions.canReply ? <MessageComposer reference={ticket.reference} version={ticket.version} canNote={ticket.actions.canNote} attachments={attachmentsUiConfig()} /> : <p className="mt-4 text-sm text-gray-500">This ticket is closed.</p>}
+          {ticket.actions.canReply ? <MessageComposer reference={ticket.reference} version={ticket.version} canNote={ticket.actions.canNote} attachments={attachmentsUiConfig()} canned={canned} /> : <p className="mt-4 text-sm text-gray-500">This ticket is closed.</p>}
         </div>
         <aside>
           <AgentActions

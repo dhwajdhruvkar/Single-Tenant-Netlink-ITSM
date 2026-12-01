@@ -56,11 +56,25 @@ jobs:
         run: npm run test:integration
       - name: Audit production dependencies
         run: npm audit --omit=dev
+      - name: Audit all dependencies (build and test tooling), high and critical only
+        run: npm audit --audit-level=high
       - name: Build
         run: npm run build
         env:
           AUTH_SECRET: ci-build-secret
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+  secrets:
+    # Scans the full history for committed secrets. Pinned image; --redact keeps matches out of the log.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3
+          detect --source /repo --redact --no-banner --exit-code 1 --config /repo/.gitleaks.toml
 
   docker:
     runs-on: ubuntu-latest

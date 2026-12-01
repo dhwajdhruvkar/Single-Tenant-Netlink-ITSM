@@ -5,6 +5,7 @@ import { runDueJobs, type RunResult } from "@/modules/jobs/runner";
 import { defaultSchedules, runDueSchedules } from "@/modules/jobs/schedules";
 import { loadConfig } from "@/platform/config/env";
 import { prisma } from "@/platform/db/prisma";
+import { getIntakeDeps } from "@/platform/intake";
 import { getMailSender } from "@/platform/mail";
 import { getStorage } from "@/platform/storage";
 import { teamsDeps } from "@/platform/teams";
@@ -18,6 +19,7 @@ export function jobHandlers() {
     mail: getMailSender,
     appBaseUrl: loadConfig().APP_BASE_URL,
     teams: teamsDeps(),
+    intake: getIntakeDeps,
     directory: () => {
       const provider = getDirectoryProvider();
       return provider ? { provider, eligibility: getEligibilityConfig() } : null;
@@ -28,7 +30,7 @@ export function jobHandlers() {
 export function jobSchedules() {
   const cfg = loadConfig();
   const configured = Boolean(cfg.GRAPH_TENANT_ID && cfg.GRAPH_CLIENT_ID && cfg.GRAPH_CLIENT_SECRET);
-  return defaultSchedules({ directorySyncEnabled: cfg.DIRECTORY_SYNC_ENABLED && configured });
+  return defaultSchedules({ directorySyncEnabled: cfg.DIRECTORY_SYNC_ENABLED && configured, emailIntakeEnabled: cfg.EMAIL_INTAKE_ENABLED && configured && Boolean(cfg.SUPPORT_MAILBOX) });
 }
 
 export const runnerId = (kind: string) => `${kind}:${hostname()}:${process.pid}`;

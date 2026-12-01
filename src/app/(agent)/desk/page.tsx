@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { countHeld } from "@/modules/intake/service";
 import { can } from "@/modules/identity/permissions";
 import { listTickets, SORTABLE, VIEWS, type View } from "@/modules/tickets/list";
 import { loadConfig } from "@/platform/config/env";
@@ -29,6 +30,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
   if (!can(actor.role, "ticket.view.queue", policy)) return <Forbidden />;
 
   const sp = await searchParams;
+  const heldMail = can(actor.role, "ticket.create.assisted") ? await countHeld(prisma) : 0;
   const tabs = TABS.filter((t) => !t.needs || can(actor.role, "ticket.view.all", policy));
   const requested = (VIEWS as readonly string[]).includes(sp.view ?? "") ? (sp.view as View) : "assigned";
   const view = tabs.some((t) => t.view === requested) ? requested : "assigned";
@@ -53,7 +55,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
     <AppShell>
       <LivePoller />
       <PageHeader title="Service desk" />
-      <p className="mb-3 flex gap-4 text-sm"><Link href="/desk/tickets/new" className="text-blue-700 underline">Log a ticket for an employee</Link><Link href="/desk/dashboard" className="text-blue-700 underline">Dashboard</Link><Link href="/desk/kb" className="text-blue-700 underline">Knowledge base articles</Link><Link href="/kb" className="text-blue-700 underline">Read the knowledge base</Link>{loadConfig().CHANGES_ENABLED ? <Link href="/desk/changes" className="text-blue-700 underline">Change requests</Link> : null}</p>
+      <p className="mb-3 flex gap-4 text-sm"><Link href="/desk/tickets/new" className="text-blue-700 underline">Log a ticket for an employee</Link><Link href="/desk/dashboard" className="text-blue-700 underline">Dashboard</Link><Link href="/desk/kb" className="text-blue-700 underline">Knowledge base articles</Link><Link href="/kb" className="text-blue-700 underline">Read the knowledge base</Link>{heldMail > 0 ? <Link href="/desk/inbox" className="font-medium text-blue-700 underline">E-mails waiting for review ({heldMail})</Link> : null}{loadConfig().CHANGES_ENABLED ? <Link href="/desk/changes" className="text-blue-700 underline">Change requests</Link> : null}</p>
       <nav aria-label="Queues" className="mb-3 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link key={t.view} href={href({ view: t.view, page: 1 })} aria-current={t.view === view ? "page" : undefined}

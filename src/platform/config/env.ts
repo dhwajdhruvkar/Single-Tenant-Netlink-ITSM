@@ -67,6 +67,8 @@ const schema = z.object({
   APPROVALS_ENABLED: bool.default(false),
   /** Release 2 (15.3) [OPEN]: change requests, CAB approval and the change calendar. Off by default. */
   CHANGES_ENABLED: bool.default(false),
+  /** Release 2 (15.4) [EXTERNAL]: turn mail sent to SUPPORT_MAILBOX into tickets and replies. Needs Graph Mail.ReadWrite on that mailbox only. Off by default. */
+  EMAIL_INTAKE_ENABLED: bool.default(false),
   TEAMS_NOTIFICATIONS_ENABLED: bool.default(false),
   /** [OPEN] Comma-separated host suffixes a Teams webhook URL may use. Default: logic.azure.com, webhook.office.com, powerplatform.com. */
   TEAMS_WEBHOOK_ALLOWED_HOSTS: optionalString,

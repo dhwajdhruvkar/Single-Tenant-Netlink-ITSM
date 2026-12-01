@@ -14,13 +14,14 @@ export interface ScheduleDef {
 
 const MIN = 60_000;
 
-export function defaultSchedules(cfg: { directorySyncEnabled: boolean }): ScheduleDef[] {
+export function defaultSchedules(cfg: { directorySyncEnabled: boolean; emailIntakeEnabled?: boolean }): ScheduleDef[] {
   return [
     { name: "sla.evaluate", intervalMs: MIN, enabled: true },
     { name: "ticket.autoclose", intervalMs: 60 * MIN, enabled: true },
     { name: "attachments.cleanup", intervalMs: 24 * 60 * MIN, enabled: true },
     { name: "directory.delta", intervalMs: 30 * MIN, enabled: cfg.directorySyncEnabled },
     { name: "directory.full", intervalMs: 24 * 60 * MIN, enabled: cfg.directorySyncEnabled },
+    { name: "mail.intake", intervalMs: 2 * MIN, enabled: cfg.emailIntakeEnabled === true },
   ];
 }
 

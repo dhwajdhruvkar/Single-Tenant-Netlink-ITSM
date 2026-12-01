@@ -17,9 +17,9 @@ describe("backoffMs", () => {
 describe("schedules", () => {
   it("has the roadmap's schedule table, and directory sync follows configuration", () => {
     const on = Object.fromEntries(defaultSchedules({ directorySyncEnabled: true }).map((s) => [s.name, s.intervalMs / 60_000]));
-    expect(on).toEqual({ "sla.evaluate": 1, "ticket.autoclose": 60, "attachments.cleanup": 1440, "directory.delta": 30, "directory.full": 1440 });
+    expect(on).toEqual({ "sla.evaluate": 1, "ticket.autoclose": 60, "attachments.cleanup": 1440, "directory.delta": 30, "directory.full": 1440, "mail.intake": 2 });
     const off = defaultSchedules({ directorySyncEnabled: false });
-    expect(off.filter((s) => !s.enabled).map((s) => s.name).sort()).toEqual(["directory.delta", "directory.full"]);
+    expect(off.filter((s) => !s.enabled).map((s) => s.name).sort()).toEqual(["directory.delta", "directory.full", "mail.intake"]); // email intake is a Release 2 feature and off unless switched on
     expect(off.filter((s) => s.enabled).length).toBe(3);
   });
   it("slots are aligned to the epoch, so every runner agrees on them", () => {

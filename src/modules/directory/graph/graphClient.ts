@@ -69,7 +69,13 @@ export class GraphClient {
     return res.status;
   }
 
-  private async request(method: "GET" | "POST", pathOrUrl: string, body: unknown, headers: Record<string, string>): Promise<Response> {
+  /** PATCH a JSON body (e.g. mark a message read). Resolves with the HTTP status; throws GraphRequestError otherwise. */
+  async patch(pathOrUrl: string, body: unknown, headers: Record<string, string> = {}): Promise<number> {
+    const res = await this.request("PATCH", pathOrUrl, body, headers);
+    return res.status;
+  }
+
+  private async request(method: "GET" | "POST" | "PATCH", pathOrUrl: string, body: unknown, headers: Record<string, string>): Promise<Response> {
     // Only "/..." paths are relative; anything else must be an absolute https://graph.microsoft.com URL.
     const url = assertGraphUrl(pathOrUrl.startsWith("/") ? `${GRAPH_BASE}${pathOrUrl}` : pathOrUrl);
     for (let attempt = 0; ; attempt++) {

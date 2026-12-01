@@ -8,6 +8,7 @@ import { evaluateSla } from "@/modules/sla/evaluate";
 import { autoCloseResolved } from "@/modules/tickets/autoClose";
 import { systemClock, type Clock } from "@/platform/clock";
 import { logger } from "@/platform/logging/logger";
+import { runIntake, type IntakeDeps } from "@/modules/intake/service";
 import { buildChangeHandlers } from "@/modules/changes/notify";
 import { buildNotificationHandlers, type TeamsDeps } from "@/modules/notifications/dispatcher";
 import type { MailSender } from "@/modules/notifications/ports";
@@ -24,6 +25,8 @@ export interface HandlerDeps {
   appBaseUrl: string;
   /** Release 2 (15.5); omit and no Teams job is handled */
   teams?: TeamsDeps;
+  /** Release 2 (15.4); null/omitted = email intake is off or not configured */
+  intake?: () => IntakeDeps | null;
 }
 
 /**
@@ -34,6 +37,12 @@ export function buildHandlers(deps: HandlerDeps): HandlerRegistry {
   return {
     ...buildChangeHandlers({ db: deps.db }),
     ...buildNotificationHandlers({ db: deps.db, mail: deps.mail, appBaseUrl: deps.appBaseUrl, teams: deps.teams }),
+    "mail.intake": async () => {
+      const d = deps.intake?.();
+      if (!d) return void logger.warn("mail.intake skipped: email intake is off or the Graph settings are incomplete");
+      const r = await runIntake(d);
+      if (r.seen) logger.info("email intake", { ...r });
+    },
     "sla.evaluate": async () => {
       const r = await evaluateSla(deps.db, clock.now());
       if (r.responseBreached || r.resolveBreached || r.warnings) logger.info("sla evaluated", { ...r });

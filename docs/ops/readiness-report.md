@@ -73,6 +73,14 @@ GitHub CI has failed within seconds on every run since Phase 0 and the cause has
 7. Set the backup schedule and perform a test restore.
 8. Complete `go-live-checklist.md`; the owner signs below.
 
+## 6a. Release 2 (Phase 15), added after the runs above
+Built on documented defaults at the owner's request, **each switched off** until IT confirms its `[OPEN]` defaults (`docs/modules/`):
+canned responses (`canned-responses.md`, always on, agents only), knowledge base (`knowledge-base.md`, always on), Teams notifications (`teams-notifications.md`, `TEAMS_NOTIFICATIONS_ENABLED`),
+approvals (`approvals.md`, `APPROVALS_ENABLED`), change management (`change-management.md`, `CHANGES_ENABLED`), email intake (`email-intake.md`, `EMAIL_INTAKE_ENABLED`).
+Latest local totals on the merged tree: unit and component **678**, integration **503**, browser **19**, all passing; `npm audit` 0 vulnerabilities; migrations 0001-0009 with no drift.
+**Not verified:** posting to a real Teams channel, reading a real mailbox (needs Graph `Mail.ReadWrite` restricted to the support mailbox), real approval and CAB workflows with company staff. Email intake and approvals change how requests flow; run UAT scripts for them before switching them on.
+Not built: catalog forms (15.2), ticket links/merge and CSAT (15.6), AI classification (15.8).
+
 ## 6. Sign-off
 | Role | Name | Decision | Date | Signature |
 |---|---|---|---|---|

@@ -3,6 +3,7 @@ import { SlaBadge } from "./SlaBadge";
 
 const when = (iso: string | null) => (iso ? iso.replace("T", " ").slice(0, 16) + " UTC" : "Not set");
 const label = (s: string) => s.replace(/_/g, " ");
+const APPROVAL_TEXT: Record<string, string> = { pending: "waiting for", approved: "approved by", rejected: "rejected by", cancelled: "withdrawn (was with)" };
 
 function eventText(e: TicketDetailDTO["events"][number]): string {
   switch (e.type) {
@@ -17,6 +18,9 @@ function eventText(e: TicketDetailDTO["events"][number]): string {
     case "message_added": return "Reply added";
     case "internal_note_added": return "Internal note added";
     case "archived": return "Archived";
+    case "approval_requested": return "Approval requested";
+    case "approval_decided": return `Approval ${e.to ?? "decided"}`;
+    case "approval_skipped": return "Approval not needed (no manager on record)";
     default: return label(e.type);
   }
 }
@@ -44,6 +48,7 @@ export function TicketDetailView({ ticket, created }: { ticket: TicketDetailDTO;
         <dt className="text-gray-500">Assignee</dt><dd>{ticket.assignee?.name ?? "Not assigned"}</dd>
         <dt className="text-gray-500">First response due</dt><dd>{when(ticket.responseDueAt)}</dd>
         <dt className="text-gray-500">Resolution due</dt><dd>{when(ticket.resolveDueAt)}</dd>
+        {ticket.approval ? <><dt className="text-gray-500">Approval</dt><dd>{APPROVAL_TEXT[ticket.approval.state] ?? ticket.approval.state} {ticket.approval.approverName}{ticket.approval.decidedAt && ticket.approval.state !== "cancelled" ? ` on ${when(ticket.approval.decidedAt)}` : ""}{ticket.approval.comment ? <span className="block text-gray-700">&ldquo;{ticket.approval.comment}&rdquo;</span> : null}</dd></> : null}
         <dt className="text-gray-500">Opened</dt><dd>{when(ticket.createdAt)}</dd>
       </dl>
 

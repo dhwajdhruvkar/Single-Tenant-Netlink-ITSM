@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { SelfServiceCreate } from "@/modules/tickets/contracts";
 import { createTicket } from "@/modules/tickets/createTicket";
+import { loadConfig } from "@/platform/config/env";
 import { prisma } from "@/platform/db/prisma";
 import { readJson, withApi } from "@/platform/http/handler";
 import { readIdempotencyKey } from "@/platform/http/idempotency";
@@ -17,7 +18,7 @@ export const POST = withApi(async (req, { requestId }) => {
   const actor = await requireActor("ticket.create.self");
   await enforceRateLimit(dbRateLimiter(prisma), { key: `ticket.create.self:${actor.employeeId}`, limit: 10, windowSeconds: 60 });
   const input = SelfServiceCreate.parse(await readJson(req));
-  const { ticket, replayed } = await createTicket({ db: prisma }, actor, {
+  const { ticket, replayed } = await createTicket({ db: prisma, approvals: { enabled: loadConfig().APPROVALS_ENABLED } }, actor, {
     ...input,
     requester: { kind: "self" },
     channel: "portal",

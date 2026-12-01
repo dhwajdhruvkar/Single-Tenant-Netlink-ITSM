@@ -53,6 +53,7 @@ enum HoldReason {
   awaiting_change
   scheduled
   other
+  awaiting_approval // Release 2 (15.2): set only by the approval flow, never by an agent
 }
 
 // [OPEN] P5 if IT uses 5 levels
@@ -182,18 +183,20 @@ model Employee {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  department       Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  location         Location?                 @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  manager          Employee?                 @relation("Manager", fields: [managerId], references: [id], onDelete: SetNull)
-  reports          Employee[]                @relation("Manager")
-  account          UserAccount?
-  groupMemberships AssignmentGroupMember[]
-  ticketsRequested Ticket[]                  @relation("Requester")
-  ticketsCreated   Ticket[]                  @relation("CreatedBy")
-  ticketsAssigned  Ticket[]                  @relation("Assignee")
-  notifications    Notification[]
-  kbArticles       KnowledgeArticle[]        @relation("KbAuthor")
-  kbVersions       KnowledgeArticleVersion[] @relation("KbEditor")
+  department         Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  location           Location?                 @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  manager            Employee?                 @relation("Manager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports            Employee[]                @relation("Manager")
+  account            UserAccount?
+  groupMemberships   AssignmentGroupMember[]
+  ticketsRequested   Ticket[]                  @relation("Requester")
+  ticketsCreated     Ticket[]                  @relation("CreatedBy")
+  ticketsAssigned    Ticket[]                  @relation("Assignee")
+  notifications      Notification[]
+  kbArticles         KnowledgeArticle[]        @relation("KbAuthor")
+  kbVersions         KnowledgeArticleVersion[] @relation("KbEditor")
+  approvalsToDecide  Approval[]                @relation("Approver")
+  approvalsRequested Approval[]                @relation("ApprovalRequester")
   // raw SQL migration: CREATE INDEX employee_search_trgm ON "Employee" USING gin ((lower("displayName"||' '||coalesce("mail",'')||' '||"userPrincipalName"||' '||coalesce("employeeNumber",''))) gin_trgm_ops);
 
   @@index([mail])
@@ -265,20 +268,22 @@ model AssignmentGroupMember {
 }
 
 model Category {
-  kbArticles     KnowledgeArticle[]
-  id             String             @id @default(uuid()) @db.Uuid
-  name           String
-  parentId       String?            @db.Uuid
-  ticketTypes    TicketType[]
-  defaultGroupId String?            @db.Uuid
-  defaultImpact  Level?
-  defaultUrgency Level?
-  sortOrder      Int                @default(0)
-  active         Boolean            @default(true)
-  parent         Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children       Category[]         @relation("CategoryTree")
-  defaultGroup   AssignmentGroup?   @relation(fields: [defaultGroupId], references: [id], onDelete: SetNull)
-  tickets        Ticket[]
+  kbArticles       KnowledgeArticle[]
+  /// Release 2 (15.2): tickets in this category wait for the requester's manager to approve (when APPROVALS_ENABLED)
+  requiresApproval Boolean            @default(false)
+  id               String             @id @default(uuid()) @db.Uuid
+  name             String
+  parentId         String?            @db.Uuid
+  ticketTypes      TicketType[]
+  defaultGroupId   String?            @db.Uuid
+  defaultImpact    Level?
+  defaultUrgency   Level?
+  sortOrder        Int                @default(0)
+  active           Boolean            @default(true)
+  parent           Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children         Category[]         @relation("CategoryTree")
+  defaultGroup     AssignmentGroup?   @relation(fields: [defaultGroupId], references: [id], onDelete: SetNull)
+  tickets          Ticket[]
 
   @@unique([parentId, name])
 }
@@ -383,6 +388,7 @@ model Ticket {
   messages        TicketMessage[]
   events          TicketEvent[]
   attachments     Attachment[]
+  approvals       Approval[]
   // raw SQL: partial index for SLA sweeps
   // CREATE INDEX ticket_open_resolve_due ON "Ticket"("resolveDueAt") WHERE status IN ('new','assigned','in_progress') AND "archivedAt" IS NULL;
   // raw SQL: full-text  ALTER TABLE "Ticket" ADD COLUMN search tsvector GENERATED ALWAYS AS (to_tsvector('simple', coalesce(reference,'')||' '||subject||' '||description)) STORED; CREATE INDEX ticket_search ON "Ticket" USING gin(search);
@@ -606,4 +612,23 @@ model KnowledgeArticleVersion {
   editedBy   Employee         @relation("KbEditor", fields: [editedById], references: [id], onDelete: Restrict)
 
   @@id([articleId, version])
+}
+
+/// A request for one person to approve a ticket (Release 2, 15.2). Default flow: the requester's manager, one step.
+model Approval {
+  id                 String        @id @default(uuid()) @db.Uuid
+  ticketId           String        @db.Uuid
+  approverEmployeeId String        @db.Uuid
+  step               Int           @default(1)
+  state              ApprovalState @default(pending)
+  comment            String?
+  requestedById      String        @db.Uuid
+  decidedAt          DateTime?
+  createdAt          DateTime      @default(now())
+  ticket             Ticket        @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  approver           Employee      @relation("Approver", fields: [approverEmployeeId], references: [id], onDelete: Restrict)
+  requestedBy        Employee      @relation("ApprovalRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+
+  @@unique([ticketId, approverEmployeeId, step])
+  @@index([approverEmployeeId, state, createdAt(sort: Desc)])
 }

@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { btnClass, inputClass, useAdminApi } from "./useAdminApi";
 
-export interface CategoryView { id: string; name: string; parentId: string | null; ticketTypes: string[]; defaultGroupId: string | null; sortOrder: number; active: boolean }
+export interface CategoryView { id: string; name: string; parentId: string | null; ticketTypes: string[]; defaultGroupId: string | null; sortOrder: number; active: boolean; requiresApproval?: boolean }
 
-export function CategoriesAdmin({ categories, groups }: { categories: CategoryView[]; groups: { id: string; name: string }[] }) {
+export function CategoriesAdmin({ categories, groups, approvalsEnabled = false }: { categories: CategoryView[]; groups: { id: string; name: string }[]; approvalsEnabled?: boolean }) {
   const { call, busy, error } = useAdminApi();
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
@@ -34,7 +34,7 @@ export function CategoriesAdmin({ categories, groups }: { categories: CategoryVi
       </form>
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Categories</caption>
-        <thead className="border-b text-xs uppercase text-gray-500"><tr><th scope="col" className="px-2 py-1">Category</th><th scope="col" className="px-2 py-1">Applies to</th><th scope="col" className="px-2 py-1">Default group</th><th scope="col" className="px-2 py-1">Active</th></tr></thead>
+        <thead className="border-b text-xs uppercase text-gray-500"><tr><th scope="col" className="px-2 py-1">Category</th><th scope="col" className="px-2 py-1">Applies to</th><th scope="col" className="px-2 py-1">Default group</th><th scope="col" className="px-2 py-1">Active</th>{approvalsEnabled ? <th scope="col" className="px-2 py-1">Needs manager approval</th> : null}</tr></thead>
         <tbody>
           {categories.map((c) => (
             <tr key={c.id} className="border-b border-gray-100">
@@ -42,6 +42,7 @@ export function CategoriesAdmin({ categories, groups }: { categories: CategoryVi
               <td className="px-2 py-1">{c.ticketTypes.length ? c.ticketTypes.join(", ").replace(/_/g, " ") : "all types"}</td>
               <td className="px-2 py-1">{groups.find((g) => g.id === c.defaultGroupId)?.name ?? "triage"}</td>
               <td className="px-2 py-1"><label className="flex items-center gap-1"><input type="checkbox" checked={c.active} disabled={busy} onChange={(e) => call(`/api/admin/categories/${c.id}`, "PATCH", { active: e.target.checked })} /><span className="sr-only">{c.name} active</span></label></td>
+              {approvalsEnabled ? <td className="px-2 py-1"><label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(c.requiresApproval)} disabled={busy} onChange={(e) => call(`/api/admin/categories/${c.id}`, "PATCH", { requiresApproval: e.target.checked })} /><span className="sr-only">{c.name} needs approval</span></label></td> : null}
             </tr>
           ))}
         </tbody>

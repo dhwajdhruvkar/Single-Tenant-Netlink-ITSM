@@ -3,15 +3,16 @@ import { enqueueJobs } from "@/modules/jobs/enqueue";
 import type { Actor } from "@/modules/identity/actor";
 import { calendarForPolicy } from "@/modules/sla/policy";
 import { pausePatch } from "@/modules/sla/pause";
-import { ValidationError } from "@/platform/errors";
+import { UnprocessableError, ValidationError } from "@/platform/errors";
 import { auditOf, applyVersioned, loadTicketSettings, loadVisibleTicket, nowOf, recordEvent, resultOf, type OpsContext, type OpsDeps, type TicketResultDTO } from "./ops";
-import { assertCanTransition, HOLD_REASONS, STATUSES, type Status } from "./stateMachine";
+import { cancelPendingApprovals } from "@/modules/approvals/service";
+import { assertCanTransition, AGENT_HOLD_REASONS, STATUSES, type Status } from "./stateMachine";
 
 export const StatusChange = z
   .object({
     version: z.number().int().min(0),
     to: z.enum(STATUSES),
-    holdReason: z.enum(HOLD_REASONS).optional(),
+    holdReason: z.enum(AGENT_HOLD_REASONS).optional(),
     resolutionCode: z.string().trim().min(1).max(60).optional(),
     resolutionNotes: z.string().trim().min(1).max(10000).optional(),
     reason: z.string().trim().min(1).max(500).optional(),
@@ -30,6 +31,10 @@ export async function changeStatus(deps: OpsDeps, actor: Actor, reference: strin
     const from = t.status as Status;
     assertCanTransition(actor, t as never, input.to, { now, reopenWindowDays: settings.reopenWindowDays, policy: deps.policy });
 
+    // Waiting for an approval: nothing but cancelling is allowed until the approver decides (the decision moves the ticket on).
+    if (t.status === "on_hold" && t.holdReason === "awaiting_approval" && input.to !== "cancelled") {
+      throw new UnprocessableError("APPROVAL_PENDING", "This ticket is waiting for an approval. It continues when the approver decides.");
+    }
     if (input.to === "on_hold" && !input.holdReason) throw new ValidationError("A hold reason is required when putting a ticket on hold.");
     if (input.to !== "on_hold" && input.holdReason) throw new ValidationError("A hold reason is only valid when putting a ticket on hold.");
     if (input.to !== "resolved" && (input.resolutionCode || input.resolutionNotes)) throw new ValidationError("Resolution details are only valid when resolving a ticket.");
@@ -62,6 +67,7 @@ export async function changeStatus(deps: OpsDeps, actor: Actor, reference: strin
       ...pause,
     });
 
+    if (input.to === "cancelled") await cancelPendingApprovals(tx, t.id, now);
     await recordEvent(tx, {
       ticketId: t.id,
       type: reopening ? "reopened" : "status_changed",

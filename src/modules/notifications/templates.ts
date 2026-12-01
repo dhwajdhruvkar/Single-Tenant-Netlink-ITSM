@@ -24,7 +24,8 @@ export type NotificationKind =
   | "ticket_assigned" | "ticket_group_new"
   | "message_public" | "message_internal"
   | "ticket_resolved" | "ticket_awaiting_requester" | "ticket_reopened" | "ticket_closed" | "ticket_cancelled"
-  | "sla_warning" | "sla_breached" | "sla_escalation";
+  | "sla_warning" | "sla_breached" | "sla_escalation"
+  | "approval_requested" | "approval_approved" | "approval_rejected";
 
 export interface ContentCtx {
   reference: string;
@@ -61,6 +62,9 @@ export function notificationContent(kind: NotificationKind, c: ContentCtx): Noti
     case "ticket_cancelled": return { title: `${ref} was cancelled`, body: `"${subj}" was cancelled.` };
     case "sla_warning": return { title: `SLA warning on ${ref}`, body: `The ${c.slaKind ?? "resolution"} target for "${subj}" is almost reached.` };
     case "sla_breached": return { title: `SLA breached on ${ref}`, body: `The ${c.slaKind ?? "resolution"} target for "${subj}" has passed.` };
+    case "approval_requested": return { title: `Approval needed: ${ref}`, body: `${c.requesterName ?? "A member of your team"} asked for "${subj}". Please approve or reject it.` };
+    case "approval_approved": return { title: `${ref} was approved`, body: `${c.actorName ? `${c.actorName} approved` : "Your request was approved"}: "${subj}". The service desk will now pick it up.` };
+    case "approval_rejected": return { title: `${ref} was not approved`, body: `${c.actorName ? `${c.actorName} did not approve` : "Your request was not approved"} "${subj}".${c.messageExcerpt ? ` Reason: ${c.messageExcerpt}` : ""}` };
     case "sla_escalation": return { title: `Escalation: ${ref} breached its SLA`, body: `The ${c.slaKind ?? "resolution"} target for "${subj}" has passed and the ticket needs attention.` };
   }
 }

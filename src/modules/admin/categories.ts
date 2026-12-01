@@ -13,13 +13,15 @@ const categoryFields = {
   defaultImpact: Level.nullable().optional(),
   defaultUrgency: Level.nullable().optional(),
   sortOrder: z.number().int().min(0).max(10000),
+  /** Release 2 (15.2): tickets in this category wait for the requester's manager (only when APPROVALS_ENABLED) */
+  requiresApproval: z.boolean(),
 };
-export const CategoryCreate = z.object({ ...categoryFields, ticketTypes: categoryFields.ticketTypes.default([]), sortOrder: categoryFields.sortOrder.default(0) }).strict();
+export const CategoryCreate = z.object({ ...categoryFields, ticketTypes: categoryFields.ticketTypes.default([]), sortOrder: categoryFields.sortOrder.default(0), requiresApproval: categoryFields.requiresApproval.default(false) }).strict();
 export const CategoryUpdate = z.object(categoryFields).partial().extend({ active: z.boolean().optional() }).strict();
 
 export async function listCategories(db: AdminDeps["db"], actor: Actor) {
   assertAdmin(actor);
-  return db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, parentId: true, ticketTypes: true, defaultGroupId: true, defaultImpact: true, defaultUrgency: true, sortOrder: true, active: true } });
+  return db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, parentId: true, ticketTypes: true, defaultGroupId: true, defaultImpact: true, defaultUrgency: true, sortOrder: true, active: true, requiresApproval: true } });
 }
 
 async function validateRefs(tx: Parameters<Parameters<typeof adminWrite>[3]>[0], id: string | null, input: { parentId?: string | null; defaultGroupId?: string | null; name?: string }) {

@@ -55,7 +55,7 @@ describe("API route inventory", () => {
 
   it("every admin route checks its permission before reading the body (no 400 for people who may not be there at all)", () => {
     for (const f of files.filter((x) => rel(x).startsWith("admin/")))
-      for (const h of handlers(readFileSync(f, "utf8"))) expect(h.body, `${rel(f)} ${h.method}`).toMatch(/require(?:Actor|Mutator)\([^)]*"config\.(?:manage|group_membership)"\)/);
+      for (const h of handlers(readFileSync(f, "utf8"))) expect(h.body, `${rel(f)} ${h.method}`).toMatch(/require(?:Actor|Mutator)\([^)]*"config\.(?:manage|group_membership)"[,)]/);
   });
 
   it("no route reads identity or role from the request (headers, cookies, body, query)", () => {

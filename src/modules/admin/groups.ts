@@ -11,6 +11,8 @@ const groupFields = {
   email: z.string().trim().email().max(200).nullable().optional(),
   isTriage: z.boolean(),
   strategy: z.enum(["manual", "round_robin", "least_loaded"]),
+  /** The NAME of the setting that holds this group's Teams webhook URL (Release 2). The URL itself is a secret and stays in the environment. */
+  teamsWebhookUrlRef: z.string().trim().regex(/^TEAMS_WEBHOOK_[A-Z0-9_]{1,50}$/, "Use a name like TEAMS_WEBHOOK_SERVICE_DESK.").nullable().optional(),
 };
 export const GroupCreate = z.object({ ...groupFields, isTriage: groupFields.isTriage.default(false), strategy: groupFields.strategy.default("manual") }).strict();
 export const GroupUpdate = z.object(groupFields).partial().extend({ active: z.boolean().optional() }).strict();
@@ -23,7 +25,7 @@ export async function listGroups(db: AdminDeps["db"], actor: Actor) {
     include: { members: { include: { employee: { select: { id: true, displayName: true, mail: true, accountEnabled: true } } }, orderBy: { addedAt: "asc" } } },
   });
   return groups.map((g) => ({
-    id: g.id, name: g.name, description: g.description, email: g.email, isTriage: g.isTriage, strategy: g.strategy, active: g.active,
+    id: g.id, name: g.name, description: g.description, email: g.email, isTriage: g.isTriage, strategy: g.strategy, active: g.active, teamsWebhookUrlRef: g.teamsWebhookUrlRef,
     members: g.members.map((m) => ({ employeeId: m.employeeId, displayName: m.employee.displayName, mail: m.employee.mail, role: m.role, available: m.employee.accountEnabled })),
   }));
 }

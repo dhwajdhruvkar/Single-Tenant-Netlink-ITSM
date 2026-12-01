@@ -7,6 +7,7 @@ import { loadConfig } from "@/platform/config/env";
 import { prisma } from "@/platform/db/prisma";
 import { getMailSender } from "@/platform/mail";
 import { getStorage } from "@/platform/storage";
+import { teamsDeps } from "@/platform/teams";
 
 // Composition root for background work. The same function serves the cron endpoint, the worker process and inline dispatch.
 
@@ -16,6 +17,7 @@ export function jobHandlers() {
     storage: getStorage,
     mail: getMailSender,
     appBaseUrl: loadConfig().APP_BASE_URL,
+    teams: teamsDeps(),
     directory: () => {
       const provider = getDirectoryProvider();
       return provider ? { provider, eligibility: getEligibilityConfig() } : null;

@@ -8,7 +8,7 @@ import { evaluateSla } from "@/modules/sla/evaluate";
 import { autoCloseResolved } from "@/modules/tickets/autoClose";
 import { systemClock, type Clock } from "@/platform/clock";
 import { logger } from "@/platform/logging/logger";
-import { buildNotificationHandlers } from "@/modules/notifications/dispatcher";
+import { buildNotificationHandlers, type TeamsDeps } from "@/modules/notifications/dispatcher";
 import type { MailSender } from "@/modules/notifications/ports";
 import type { HandlerRegistry } from "../runner";
 
@@ -21,6 +21,8 @@ export interface HandlerDeps {
   /** resolved lazily so a bad EMAIL_PROVIDER only fails email jobs, not the whole runner */
   mail: () => MailSender;
   appBaseUrl: string;
+  /** Release 2 (15.5); omit and no Teams job is handled */
+  teams?: TeamsDeps;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface HandlerDeps {
 export function buildHandlers(deps: HandlerDeps): HandlerRegistry {
   const clock = deps.clock ?? systemClock;
   return {
-    ...buildNotificationHandlers({ db: deps.db, mail: deps.mail, appBaseUrl: deps.appBaseUrl }),
+    ...buildNotificationHandlers({ db: deps.db, mail: deps.mail, appBaseUrl: deps.appBaseUrl, teams: deps.teams }),
     "sla.evaluate": async () => {
       const r = await evaluateSla(deps.db, clock.now());
       if (r.responseBreached || r.resolveBreached || r.warnings) logger.info("sla evaluated", { ...r });

@@ -64,6 +64,10 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(["noop", "graph", "smtp"]).default("noop"),
   SUPPORT_MAILBOX: optionalString,
   TEAMS_NOTIFICATIONS_ENABLED: bool.default(false),
+  /** [OPEN] Comma-separated host suffixes a Teams webhook URL may use. Default: logic.azure.com, webhook.office.com, powerplatform.com. */
+  TEAMS_WEBHOOK_ALLOWED_HOSTS: optionalString,
+  /** [OPEN] Whether channel posts include the ticket subject (default off: reference, priority and a link only). */
+  TEAMS_INCLUDE_SUBJECT: bool.default(false),
 
   CRON_SECRET: optionalString,
   JOBS_INLINE_DISPATCH: bool.default(true),

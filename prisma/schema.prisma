@@ -717,3 +717,33 @@ model ChangeTicketLink {
 
   @@id([changeId, ticketId])
 }
+
+enum InboundEmailStatus {
+  processed
+  held
+  ignored
+  failed
+}
+
+/// One message seen by email intake (Release 2, 15.4). Unique per Internet-Message-Id so a message is never handled twice.
+/// bodyText is kept ONLY while the message is held for an agent; it is cleared when the message is resolved or dismissed.
+model InboundEmail {
+  id                   String             @id @default(uuid()) @db.Uuid
+  internetMessageId    String             @unique
+  graphMessageId       String
+  conversationId       String?
+  fromAddress          String
+  fromName             String?
+  subject              String             @db.VarChar(300)
+  receivedAt           DateTime
+  status               InboundEmailStatus
+  reason               String?
+  ticketId             String?            @db.Uuid
+  bodyText             String?
+  createdAt            DateTime           @default(now())
+  resolvedAt           DateTime?
+  resolvedByEmployeeId String?            @db.Uuid
+
+  @@index([status, createdAt])
+  @@index([conversationId])
+}

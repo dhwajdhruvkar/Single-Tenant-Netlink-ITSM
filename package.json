@@ -26,6 +26,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed:reference": "tsx prisma/seed-reference.ts",
+    "setup:local": "node scripts/setup-local.mjs",
     "worker": "tsx worker.ts"
   },
   "dependencies": {

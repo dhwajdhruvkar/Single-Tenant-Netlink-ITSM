@@ -7,10 +7,12 @@ Planning package: [`docs/planning/`](docs/planning/00_README_HANDOFF.md). Implem
 
 ## Local development
 
+**Windows / first time:** `npm run setup:local` does everything below in one step; the full guide is [`docs/setup/local-windows.md`](docs/setup/local-windows.md).
+
 Requirements: Node 22 (`.nvmrc`), Docker.
 
 ```bash
-cp .env.example .env.local     # placeholders only; never commit populated env files
+cp .env.example .env.local     # placeholders only; never commit populated env files (setup:local also generates the secrets)
 docker compose up -d postgres  # local Postgres (databases itsm_dev and itsm_test)
 npm install
 npm run dev

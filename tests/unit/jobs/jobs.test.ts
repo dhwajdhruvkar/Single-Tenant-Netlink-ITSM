@@ -80,6 +80,24 @@ describe("runWorker", () => {
     await p;
     expect(tick).toHaveBeenCalledTimes(1);
   });
+  it("does not sleep between ticks that report more work, and sleeps once the queue is short", async () => {
+    const abort = new AbortController();
+    const sleeps: number[] = [];
+    let n = 0;
+    const tick = vi.fn(async () => { n += 1; if (n === 6) abort.abort(); return { more: n <= 3 }; }); // ticks 1-3 are full batches, 4-6 are not
+    await runWorker({ intervalMs: 15_000, signal: abort.signal, tick, sleep: async (ms) => { sleeps.push(ms); } });
+    expect(tick).toHaveBeenCalledTimes(6);
+    expect(sleeps).toEqual([15_000, 15_000]); // after tick 4 and tick 5 only; none during the drain, none after the abort
+  });
+  it("only an explicit { more: true } skips the sleep (undefined, false and other values do not)", async () => {
+    for (const result of [undefined, null, false, { more: false }, { more: "yes" }, 1]) {
+      const abort = new AbortController();
+      const sleeps: number[] = [];
+      let n = 0;
+      await runWorker({ intervalMs: 7, signal: abort.signal, tick: async () => { if (++n === 2) abort.abort(); return result; }, sleep: async (ms) => { sleeps.push(ms); } });
+      expect(sleeps, JSON.stringify(result)).toEqual([7]);
+    }
+  });
   it("lets the tick in progress finish before stopping", async () => {
     const abort = new AbortController();
     let finished = false;

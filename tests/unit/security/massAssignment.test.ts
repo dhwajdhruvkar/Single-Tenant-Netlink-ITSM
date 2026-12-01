@@ -1,0 +1,55 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import * as z from "zod";
+import * as admin from "@/modules/admin/categories";
+import * as groups from "@/modules/admin/groups";
+import * as sla from "@/modules/admin/sla";
+import * as inbox from "@/modules/notifications/inbox";
+import * as archive from "@/modules/tickets/archive";
+import * as assign from "@/modules/tickets/assign";
+import * as changeStatus from "@/modules/tickets/changeStatus";
+import * as messages from "@/modules/tickets/messages";
+import * as updateTicket from "@/modules/tickets/updateTicket";
+import * as contracts from "@/modules/tickets/contracts";
+
+// Every request-body schema must be strict: an unknown key (isAdmin, requesterEmployeeId, status, version...) is a 400, never silently dropped
+// or, worse, passed to the database.
+const modules = { admin, groups, sla, inbox, archive, contracts, assign, changeStatus, messages, updateTicket };
+
+function unwrap(s: unknown): z.ZodType | null {
+  let cur = s as { _zod?: { def: { type: string; in?: unknown; innerType?: unknown } } };
+  for (let i = 0; i < 6 && cur?._zod; i++) {
+    const def = cur._zod.def;
+    if (def.type === "object") return cur as unknown as z.ZodType;
+    cur = (def.in ?? def.innerType) as typeof cur;
+  }
+  return null;
+}
+
+const objects: [string, z.ZodType][] = [];
+for (const [mod, exports] of Object.entries(modules))
+  for (const [name, value] of Object.entries(exports)) {
+    if (!value || typeof value !== "object" || !("_zod" in (value as object))) continue;
+    const obj = unwrap(value);
+    if (obj) objects.push([`${mod}.${name}`, obj]);
+  }
+
+describe("request schemas are strict", () => {
+  // Every schema a route parses a body with (grep "readJson(req)" in src/app/api). A new one must be added here or the route test below fails.
+  const BODY_SCHEMAS = ["ArchiveInput", "Assignment", "AssistedCreate", "CalendarCreate", "CalendarUpdate", "CategoryCreate", "CategoryUpdate", "GroupCreate", "GroupUpdate", "HolidayAdd", "MarkRead", "MemberAdd", "MessageInput", "PolicyCreate", "PolicyUpdate", "SelfServiceCreate", "StatusChange", "TicketPatch"];
+  it("covers every body schema the routes use", () => {
+    const names = new Set(objects.map(([n]) => n.split(".")[1]));
+    for (const n of BODY_SCHEMAS) expect(names.has(n), `${n} not found or not an object schema`).toBe(true);
+  });
+  it("every route body is parsed with one of those schemas", () => {
+    const used = new Set<string>();
+    const walk = (d: string) => readdirSync(d).forEach((n) => { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n === "route.ts") for (const m of readFileSync(p, "utf8").matchAll(/(\w+)\.(?:parse|safeParse)\(await readJson\(req/g)) used.add(m[1]); });
+    walk(join(process.cwd(), "src/app/api"));
+    expect([...used].sort()).toEqual([...BODY_SCHEMAS].sort());
+  });
+  it.each(objects)("%s rejects unknown keys", (_name, schema) => {
+    const def = (schema as unknown as { _zod: { def: { catchall?: { _zod: { def: { type: string } } } } } })._zod.def;
+    expect(def.catchall?._zod.def.type, "add .strict()").toBe("never");
+  });
+});

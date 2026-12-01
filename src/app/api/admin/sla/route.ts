@@ -6,4 +6,4 @@ import { requireActor } from "@/platform/http/requireActor";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export const GET = withApi(async () => ok(await listSla(prisma, await requireActor())));
+export const GET = withApi(async () => ok(await listSla(prisma, await requireActor("config.manage"))));

@@ -390,6 +390,7 @@ model Ticket {
   @@index([requesterEmployeeId, createdAt(sort: Desc)])
   @@index([createdByEmployeeId, createdAt(sort: Desc)])
   @@index([createdAt])
+  @@index([resolvedAt]) // reports: resolved-in-period aggregates (4x faster at 50k tickets, see docs/modules/hardening.md)
   @@index([archivedAt])
   @@index([search], type: Gin)
 }

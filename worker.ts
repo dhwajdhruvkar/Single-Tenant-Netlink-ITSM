@@ -6,6 +6,8 @@ import { logger } from "@/platform/logging/logger";
 import { runJobsOnce, runnerId } from "@/platform/jobs";
 import { runWorker } from "@/platform/workerLoop";
 
+const BATCH = 50;
+
 async function main() {
   const cfg = loadConfig();
   const owner = runnerId("worker");
@@ -21,8 +23,9 @@ async function main() {
     intervalMs: cfg.WORKER_POLL_MS,
     signal: abort.signal,
     tick: async () => {
-      const r = await runJobsOnce({ owner, maxJobs: 50, budgetMs: 50_000 });
+      const r = await runJobsOnce({ owner, maxJobs: BATCH, budgetMs: 50_000 });
       if (r.claimed || r.schedulesFired.length) logger.info("worker pass", { ...r });
+      return { more: r.claimed >= BATCH }; // a full batch means there is probably more waiting: go again without sleeping
     },
   });
   await prisma.$disconnect();

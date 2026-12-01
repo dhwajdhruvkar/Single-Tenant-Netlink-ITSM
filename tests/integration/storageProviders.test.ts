@@ -5,7 +5,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { makeStorageKey } from "@/modules/attachments/keys";
 import { DatabaseStorage } from "@/modules/attachments/providers/databaseStorage";
 import { LocalDiskStorage } from "@/modules/attachments/providers/localDiskStorage";
-import { UnavailableStorage } from "@/modules/attachments/providers/unavailableStorage";
+import { AzureBlobObjectStorage } from "@/modules/attachments/providers/azureBlobStorage";
+import { S3ObjectStorage } from "@/modules/attachments/providers/s3Storage";
+import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
+import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 import { StorageUnavailableError, type ObjectStorage } from "@/modules/attachments/ports";
 import { PNG } from "../support/files";
 import { disconnect, resetDatabase, testPrisma } from "./setup";
@@ -22,8 +25,27 @@ afterAll(async () => {
   await disconnect();
 });
 
-// One contract, every provider. An S3/Azure provider added later must pass this same suite (against MinIO/Azurite).
+// One contract, every provider. S3 and Azure run against emulators (docker-compose.emulators.yml) when the TEST_* variables are set; otherwise they are
+// skipped with a visible marker, so the default `npm run test:integration` needs nothing but Postgres.
+const S3_ENDPOINT = process.env.TEST_S3_ENDPOINT;
+const AZ_URL = process.env.TEST_AZURITE_URL, AZ_ACCOUNT = process.env.TEST_AZURITE_ACCOUNT, AZ_KEY = process.env.TEST_AZURITE_KEY;
+const emulators: Array<[string, () => Promise<ObjectStorage>]> = [];
+if (S3_ENDPOINT) emulators.push(["s3 (emulator)", async () => {
+  const bucket = process.env.TEST_S3_BUCKET ?? "itsm-test";
+  const admin = new S3Client({ region: "us-east-1", endpoint: S3_ENDPOINT, forcePathStyle: true, credentials: { accessKeyId: "test", secretAccessKey: "test" } });
+  await admin.send(new CreateBucketCommand({ Bucket: bucket })).catch((e: { name?: string }) => { if (!/AlreadyOwnedByYou|AlreadyExists/.test(e.name ?? "")) throw e; });
+  return new S3ObjectStorage({ bucket, region: "us-east-1", endpoint: S3_ENDPOINT, forcePathStyle: true, accessKeyId: "test", secretAccessKey: "test" });
+}]);
+if (AZ_URL && AZ_ACCOUNT && AZ_KEY) emulators.push(["azure blob (emulator)", async () => {
+  const container = "itsm-test";
+  await new BlobServiceClient(AZ_URL, new StorageSharedKeyCredential(AZ_ACCOUNT, AZ_KEY)).getContainerClient(container).createIfNotExists();
+  return new AzureBlobObjectStorage({ container, account: AZ_ACCOUNT, accountKey: AZ_KEY, accountUrl: AZ_URL });
+}]);
+if (!S3_ENDPOINT) it.skip("S3 contract: skipped (set TEST_S3_ENDPOINT, see docker-compose.emulators.yml)", () => {});
+if (!(AZ_URL && AZ_ACCOUNT && AZ_KEY)) it.skip("Azure Blob contract: skipped (set TEST_AZURITE_URL/ACCOUNT/KEY, see docker-compose.emulators.yml)", () => {});
+
 const providers: Array<[string, () => Promise<ObjectStorage>]> = [
+  ...emulators,
   ["database", async () => new DatabaseStorage(prisma)],
   ["local disk", async () => {
     await import("node:fs/promises").then((fs) => fs.mkdir("storage-local", { recursive: true }));
@@ -129,13 +151,6 @@ describe("provider safety", () => {
       expect(() => new LocalDiskStorage("storage-local/x")).toThrow(StorageUnavailableError);
     } finally {
       (process.env as Record<string, string>).NODE_ENV = prev;
-    }
-  });
-  it("S3 and Azure are explicit 'not implemented' providers that fail loudly", async () => {
-    for (const name of ["s3", "azure_blob"] as const) {
-      const s = new UnavailableStorage(name);
-      await expect(s.put()).rejects.toThrow(/not implemented/);
-      await expect(s.get()).rejects.toBeInstanceOf(StorageUnavailableError);
     }
   });
 });

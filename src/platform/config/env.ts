@@ -59,6 +59,21 @@ const schema = z.object({
   // Rollback switch: false hides the UI and rejects uploads with 503.
   ATTACHMENTS_ENABLED: bool.default(true),
   STORAGE_LOCAL_DIR: z.string().default("./storage-local"),
+  // S3 and S3-compatible storage (STORAGE_PROVIDER=s3). The bucket must exist. Leave S3_ENDPOINT out for AWS.
+  S3_BUCKET: optionalString,
+  S3_REGION: optionalString,
+  S3_ENDPOINT: optionalString,
+  S3_FORCE_PATH_STYLE: bool.default(false),
+  S3_ACCESS_KEY_ID: optionalString,
+  S3_SECRET_ACCESS_KEY: optionalString,
+  S3_SSE: z.enum(["AES256", "aws:kms"]).optional(),
+  // Azure Blob Storage (STORAGE_PROVIDER=azure_blob). The container must exist.
+  AZURE_STORAGE_CONTAINER: optionalString,
+  AZURE_STORAGE_CONNECTION_STRING: optionalString,
+  AZURE_STORAGE_ACCOUNT: optionalString,
+  AZURE_STORAGE_KEY: optionalString,
+  /** Phase 16: when true every request that changes data answers 503 (used during a database or storage migration; reads keep working). */
+  MAINTENANCE_MODE: bool.default(false),
   ATTACHMENT_REQUIRE_CLEAN_SCAN: bool.default(false),
 
   EMAIL_PROVIDER: z.enum(["noop", "graph", "smtp"]).default("noop"),
@@ -118,6 +133,16 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
     for (const key of ["GRAPH_TENANT_ID", "GRAPH_CLIENT_ID", "GRAPH_CLIENT_SECRET"] as const) {
       if (!cfg[key]) problems.push(`${key}: required when EMAIL_PROVIDER is graph`);
     }
+  }
+  if (cfg.STORAGE_PROVIDER === "s3") {
+    if (!cfg.S3_BUCKET) problems.push("S3_BUCKET: required when STORAGE_PROVIDER is s3");
+    if (!cfg.S3_REGION && !cfg.S3_ENDPOINT) problems.push("S3_REGION: required when STORAGE_PROVIDER is s3 (or set S3_ENDPOINT for an S3-compatible service)");
+    if (Boolean(cfg.S3_ACCESS_KEY_ID) !== Boolean(cfg.S3_SECRET_ACCESS_KEY)) problems.push("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY: set both, or neither to use the host's own credentials");
+    if (cfg.S3_ENDPOINT && !/^https?:\/\//.test(cfg.S3_ENDPOINT)) problems.push("S3_ENDPOINT: must be an http(s) URL");
+  }
+  if (cfg.STORAGE_PROVIDER === "azure_blob") {
+    if (!cfg.AZURE_STORAGE_CONTAINER) problems.push("AZURE_STORAGE_CONTAINER: required when STORAGE_PROVIDER is azure_blob");
+    if (!cfg.AZURE_STORAGE_CONNECTION_STRING && !(cfg.AZURE_STORAGE_ACCOUNT && cfg.AZURE_STORAGE_KEY)) problems.push("AZURE_STORAGE_CONNECTION_STRING, or AZURE_STORAGE_ACCOUNT and AZURE_STORAGE_KEY: required when STORAGE_PROVIDER is azure_blob");
   }
   if (cfg.APP_ENV === "production" || cfg.APP_ENV === "staging") {
     for (const key of PRODUCTION_REQUIRED) {

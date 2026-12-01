@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
 import { buildCsp, newNonce } from "@/platform/http/csp";
+import { blockedByMaintenance, isMaintenanceOn, MAINTENANCE_RETRY_SECONDS } from "@/platform/http/maintenance";
 
 // Next.js 16 proxy (formerly middleware). Edge-safe: it only checks that a session exists. Full account validation
 // (active, session version, role) happens in requireActor() on every API call. It also issues the per-request CSP nonce.
@@ -10,6 +11,15 @@ const authProxy = NextAuth(authConfig).auth as unknown as (req: NextRequest, evt
 export async function proxy(req: NextRequest, evt: NextFetchEvent): Promise<Response> {
   const nonce = newNonce();
   const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development", https: req.nextUrl.protocol === "https:" });
+  // Read-only maintenance: anything that changes data (and sign-in) is refused before it reaches a handler.
+  if (isMaintenanceOn() && blockedByMaintenance(req.method, req.nextUrl.pathname)) {
+    const body = req.nextUrl.pathname.startsWith("/api/")
+      ? Response.json({ error: { code: "maintenance", message: "The system is in read-only maintenance. Nothing was changed. Please try again in a few minutes." } }, { status: 503 })
+      : new Response("The system is in read-only maintenance. Please try again in a few minutes.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
+    body.headers.set("Retry-After", String(MAINTENANCE_RETRY_SECONDS));
+    body.headers.set("Content-Security-Policy", csp);
+    return body;
+  }
   const result = await authProxy(req, evt);
 
   // Redirects and 401s from the auth check just get the header.

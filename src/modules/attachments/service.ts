@@ -7,15 +7,23 @@ import { systemClock, type Clock } from "@/platform/clock";
 import { AppError, ConflictError, NotFoundError, UnprocessableError, ValidationError } from "@/platform/errors";
 import { logger } from "@/platform/logging/logger";
 import { makeStorageKey, type KeyEnv } from "./keys";
-import { noopScanner, type MalwareScanner, type ObjectStorage } from "./ports";
+import { noopScanner, type MalwareScanner, type ObjectStorage, type StorageProviderName } from "./ports";
 import { MAX_FILES_PER_TICKET, validateUpload, type UploadInput } from "./validation";
 
 export const STAGED_TTL_MS = 24 * 60 * 60 * 1000;
 export const DELETED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000; // [OPEN]
 
+/** The storage holding an existing file: its own provider when the deployment can route by provider, otherwise the single configured one. */
+export function storageOf(deps: Pick<AttachmentDeps, "storage" | "storageFor">, provider: StorageProviderName): ObjectStorage {
+  return deps.storageFor ? deps.storageFor(provider) : deps.storage;
+}
+
 export interface AttachmentDeps {
   db: PrismaClient;
+  /** where NEW files are written */
   storage: ObjectStorage;
+  /** Where an EXISTING file lives, by the provider recorded on its row. Omit to use `storage` for everything (a single-provider setup). */
+  storageFor?: (provider: StorageProviderName) => ObjectStorage;
   keyEnv: KeyEnv;
   maxBytes: number;
   scanner?: MalwareScanner;
@@ -132,7 +140,7 @@ export async function readAttachment(deps: AttachmentDeps, actor: Actor, id: str
   if (deps.requireCleanScan && a.scanStatus !== "clean") throw new ConflictError("This file has not been scanned yet and cannot be downloaded.", { code: "attachment_not_scanned" });
   if (a.scanStatus === "infected") throw new NotFoundError();
 
-  const obj = await deps.storage.get(a.storageKey);
+  const obj = await storageOf(deps, a.storageProvider).get(a.storageKey);
   if (!obj) {
     logger.error("attachment object missing from storage", { attachmentId: a.id });
     throw new NotFoundError();
@@ -176,14 +184,14 @@ export interface CleanupResult {
  * Job `attachments.cleanup`: remove staged uploads older than 24 h (object + row) and purge soft-deleted attachments older than
  * the retention period ([OPEN], 30 days). An object that cannot be deleted keeps its row so the next run retries.
  */
-export async function cleanupAttachments(deps: Pick<AttachmentDeps, "db" | "storage" | "clock">, limit = 200): Promise<CleanupResult> {
+export async function cleanupAttachments(deps: Pick<AttachmentDeps, "db" | "storage" | "storageFor" | "clock">, limit = 200): Promise<CleanupResult> {
   const now = (deps.clock ?? systemClock).now();
   const result: CleanupResult = { stagedRemoved: 0, deletedPurged: 0 };
 
-  const stale = await deps.db.attachment.findMany({ where: { status: "staged", createdAt: { lt: new Date(now.getTime() - STAGED_TTL_MS) } }, take: limit, select: { id: true, storageKey: true } });
+  const stale = await deps.db.attachment.findMany({ where: { status: "staged", createdAt: { lt: new Date(now.getTime() - STAGED_TTL_MS) } }, take: limit, select: { id: true, storageKey: true, storageProvider: true } });
   for (const row of stale) {
     try {
-      await deps.storage.delete(row.storageKey);
+      await storageOf(deps, row.storageProvider).delete(row.storageKey);
       await deps.db.attachment.deleteMany({ where: { id: row.id, status: "staged" } });
       result.stagedRemoved += 1;
     } catch (err) {
@@ -191,10 +199,10 @@ export async function cleanupAttachments(deps: Pick<AttachmentDeps, "db" | "stor
     }
   }
 
-  const gone = await deps.db.attachment.findMany({ where: { status: "deleted", deletedAt: { lt: new Date(now.getTime() - DELETED_RETENTION_MS) }, NOT: { storageKey: { startsWith: "purged/" } } }, take: limit, select: { id: true, storageKey: true } });
+  const gone = await deps.db.attachment.findMany({ where: { status: "deleted", deletedAt: { lt: new Date(now.getTime() - DELETED_RETENTION_MS) }, NOT: { storageKey: { startsWith: "purged/" } } }, take: limit, select: { id: true, storageKey: true, storageProvider: true } });
   for (const row of gone) {
     try {
-      await deps.storage.delete(row.storageKey);
+      await storageOf(deps, row.storageProvider).delete(row.storageKey);
       // The metadata row is kept (it is referenced by history); only the bytes are purged.
       await deps.db.attachment.update({ where: { id: row.id }, data: { storageKey: `purged/${row.id}` } });
       result.deletedPurged += 1;

@@ -19,6 +19,8 @@ export const PERMISSIONS = [
   "ticket.reassign.any",
   "ticket.edit.priority", // override needs a reason
   "ticket.edit.category",
+  "kb.write", // Release 2: write drafts and submit them for review
+  "kb.publish", // Release 2: publish, archive, restore, and edit live articles
   "canned.use", // Release 2: insert canned responses into a reply (managing them needs config.manage)
   "ticket.update", // work on a ticket: set in_progress / on_hold, edit fields
   "ticket.resolve",
@@ -58,6 +60,8 @@ const MINIMUM: Record<Permission, Rule> = {
   "ticket.reassign.any": "manager",
   "ticket.edit.priority": "agent",
   "ticket.edit.category": "agent",
+  "kb.write": "agent",
+  "kb.publish": "manager", // [OPEN] review workflow is unconfirmed; default: agents draft, managers publish
   "canned.use": "agent",
   "ticket.update": "agent",
   "ticket.resolve": "agent",

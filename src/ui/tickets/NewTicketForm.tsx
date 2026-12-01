@@ -8,6 +8,7 @@ import { ErrorSummary } from "./ErrorSummary";
 import { buildSelfPayload, EMPTY_FORM, type TicketFormValues } from "./payload";
 import { RequesterCard, type RequesterProfile } from "./RequesterCard";
 import { TicketFormFields, type CategoryChoice } from "./TicketFormFields";
+import { KbSuggestions } from "@/ui/knowledge/KbSuggestions";
 import { useCreateTicket } from "./useCreateTicket";
 
 /** Form B. The requester card is display-only and the request body contains no requester information at all. */
@@ -40,6 +41,7 @@ export function NewTicketForm({
       <ErrorSummary message={error?.message ?? null} fields={error?.fields ?? {}} />
       <div className="mb-4"><RequesterCard profile={profile} title="Requesting as" /></div>
       <TicketFormFields values={values} onChange={(p) => setValues((v) => ({ ...v, ...p }))} errors={error?.fields ?? {}} categories={categories} />
+      <KbSuggestions subject={values.subject} />
       {attachments ? <AttachmentPicker maxBytes={attachments.maxBytes} onChange={setAttachmentIds} onBusyChange={setUploading} /> : null}
       <Button type="submit" disabled={submitting || uploading}>{uploading ? "Uploading files…" : submitting ? "Submitting…" : "Submit ticket"}</Button>
     </form>

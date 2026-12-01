@@ -182,16 +182,18 @@ model Employee {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  department       Department?             @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  location         Location?               @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  manager          Employee?               @relation("Manager", fields: [managerId], references: [id], onDelete: SetNull)
-  reports          Employee[]              @relation("Manager")
+  department       Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  location         Location?                 @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  manager          Employee?                 @relation("Manager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports          Employee[]                @relation("Manager")
   account          UserAccount?
   groupMemberships AssignmentGroupMember[]
-  ticketsRequested Ticket[]                @relation("Requester")
-  ticketsCreated   Ticket[]                @relation("CreatedBy")
-  ticketsAssigned  Ticket[]                @relation("Assignee")
+  ticketsRequested Ticket[]                  @relation("Requester")
+  ticketsCreated   Ticket[]                  @relation("CreatedBy")
+  ticketsAssigned  Ticket[]                  @relation("Assignee")
   notifications    Notification[]
+  kbArticles       KnowledgeArticle[]        @relation("KbAuthor")
+  kbVersions       KnowledgeArticleVersion[] @relation("KbEditor")
   // raw SQL migration: CREATE INDEX employee_search_trgm ON "Employee" USING gin ((lower("displayName"||' '||coalesce("mail",'')||' '||"userPrincipalName"||' '||coalesce("employeeNumber",''))) gin_trgm_ops);
 
   @@index([mail])
@@ -263,18 +265,19 @@ model AssignmentGroupMember {
 }
 
 model Category {
-  id             String           @id @default(uuid()) @db.Uuid
+  kbArticles     KnowledgeArticle[]
+  id             String             @id @default(uuid()) @db.Uuid
   name           String
-  parentId       String?          @db.Uuid
+  parentId       String?            @db.Uuid
   ticketTypes    TicketType[]
-  defaultGroupId String?          @db.Uuid
+  defaultGroupId String?            @db.Uuid
   defaultImpact  Level?
   defaultUrgency Level?
-  sortOrder      Int              @default(0)
-  active         Boolean          @default(true)
-  parent         Category?        @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children       Category[]       @relation("CategoryTree")
-  defaultGroup   AssignmentGroup? @relation(fields: [defaultGroupId], references: [id], onDelete: SetNull)
+  sortOrder      Int                @default(0)
+  active         Boolean            @default(true)
+  parent         Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children       Category[]         @relation("CategoryTree")
+  defaultGroup   AssignmentGroup?   @relation(fields: [defaultGroupId], references: [id], onDelete: SetNull)
   tickets        Ticket[]
 
   @@unique([parentId, name])
@@ -471,7 +474,7 @@ model Notification {
   link                String?
   ticketId            String?   @db.Uuid
   readAt              DateTime?
-  dedupeKey           String?   @unique   // {event}:{recipient}: makes a re-run of the dispatch job a no-op
+  dedupeKey           String?   @unique // {event}:{recipient}: makes a re-run of the dispatch job a no-op
   createdAt           DateTime  @default(now())
   recipient           Employee  @relation(fields: [recipientEmployeeId], references: [id], onDelete: Cascade)
 
@@ -554,4 +557,53 @@ model CannedResponse {
   group     AssignmentGroup? @relation(fields: [groupId], references: [id], onDelete: Restrict)
 
   @@index([active, groupId])
+}
+
+enum KbStatus {
+  draft
+  in_review
+  published
+  archived
+}
+
+enum KbAudience {
+  employees
+  agents
+}
+
+/// Knowledge base article (Release 2, 15.1). Plain text body (no markup is interpreted). Every change to title or body keeps a version.
+model KnowledgeArticle {
+  id               String                    @id @default(uuid()) @db.Uuid
+  slug             String                    @unique
+  title            String                    @db.VarChar(200)
+  body             String // 1-50,000 characters (validated)
+  categoryId       String?                   @db.Uuid
+  status           KbStatus                  @default(draft)
+  audience         KbAudience                @default(employees)
+  currentVersion   Int                       @default(1)
+  authorEmployeeId String                    @db.Uuid
+  publishedAt      DateTime?
+  archivedAt       DateTime?
+  search           Unsupported("tsvector")?  @default(dbgenerated("to_tsvector('simple'::regconfig, (((title)::text || ' '::text) || body))")) // GENERATED ALWAYS in migration 0006; never written by the app
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  author           Employee                  @relation("KbAuthor", fields: [authorEmployeeId], references: [id], onDelete: Restrict)
+  category         Category?                 @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  versions         KnowledgeArticleVersion[]
+
+  @@index([status, audience])
+  @@index([search], type: Gin)
+}
+
+model KnowledgeArticleVersion {
+  articleId  String           @db.Uuid
+  version    Int
+  title      String           @db.VarChar(200)
+  body       String
+  editedById String           @db.Uuid
+  createdAt  DateTime         @default(now())
+  article    KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  editedBy   Employee         @relation("KbEditor", fields: [editedById], references: [id], onDelete: Restrict)
+
+  @@id([articleId, version])
 }

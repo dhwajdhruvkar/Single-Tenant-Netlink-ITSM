@@ -34,7 +34,7 @@ export default async function MyTicketsPage({ searchParams }: { searchParams: Pr
           <div key={k} className="rounded-lg border border-gray-200 bg-white p-3"><dt className="text-xs text-gray-600">{k}</dt><dd className="text-xl font-semibold tabular-nums">{v}</dd></div>
         ))}
       </dl>
-      <p className="mb-3"><Link href="/my/tickets/new" className="text-sm text-blue-700 underline">Create a new ticket</Link></p>
+      <p className="mb-3"><Link href="/my/tickets/new" className="text-sm text-blue-700 underline">Create a new ticket</Link> <span aria-hidden="true">·</span> <Link href="/kb" className="text-sm text-blue-700 underline">Knowledge base</Link></p>
       <form method="get" className="mb-3 flex flex-wrap items-end gap-2" role="search">
         <div><label htmlFor="m-q" className="block text-xs text-gray-600">Search</label><input id="m-q" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="rounded-md border border-gray-300 px-2 py-1 text-sm" /></div>
         <div><label htmlFor="m-status" className="block text-xs text-gray-600">Status</label>

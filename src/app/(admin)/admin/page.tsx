@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { loadConfig } from "@/platform/config/env";
 import { can } from "@/modules/identity/permissions";
 import { getPageActor } from "@/platform/http/pageActor";
 import { AppShell } from "@/ui/AppShell";
@@ -21,6 +22,7 @@ export default async function AdminHome() {
           <li><Link className="text-blue-700 underline" href="/admin/categories">Categories</Link></li>
           <li><Link className="text-blue-700 underline" href="/admin/sla">SLA policies and calendars</Link></li>
           <li><Link className="text-blue-700 underline" href="/admin/canned-responses">Canned responses</Link></li>
+          {loadConfig().CHANGES_ENABLED ? <li><Link className="text-blue-700 underline" href="/admin/changes">Change advisory board</Link></li> : null}
           <li><Link className="text-blue-700 underline" href="/admin/reports">Reports and CSV export</Link></li>
         </ul>
       </Card>

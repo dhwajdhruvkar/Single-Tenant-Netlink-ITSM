@@ -8,6 +8,7 @@ import { evaluateSla } from "@/modules/sla/evaluate";
 import { autoCloseResolved } from "@/modules/tickets/autoClose";
 import { systemClock, type Clock } from "@/platform/clock";
 import { logger } from "@/platform/logging/logger";
+import { buildChangeHandlers } from "@/modules/changes/notify";
 import { buildNotificationHandlers, type TeamsDeps } from "@/modules/notifications/dispatcher";
 import type { MailSender } from "@/modules/notifications/ports";
 import type { HandlerRegistry } from "../runner";
@@ -31,6 +32,7 @@ export interface HandlerDeps {
 export function buildHandlers(deps: HandlerDeps): HandlerRegistry {
   const clock = deps.clock ?? systemClock;
   return {
+    ...buildChangeHandlers({ db: deps.db }),
     ...buildNotificationHandlers({ db: deps.db, mail: deps.mail, appBaseUrl: deps.appBaseUrl, teams: deps.teams }),
     "sla.evaluate": async () => {
       const r = await evaluateSla(deps.db, clock.now());

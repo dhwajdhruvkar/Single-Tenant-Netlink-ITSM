@@ -22,6 +22,9 @@ const EXPECTED: Record<Permission, [boolean, boolean, boolean, boolean, boolean]
   "ticket.reassign.any": [N, N, N, Y, Y],
   "ticket.edit.priority": [N, N, Y, Y, Y],
   "ticket.edit.category": [N, N, Y, Y, Y],
+  "change.view": [N, N, Y, Y, Y],
+  "change.create": [N, N, Y, Y, Y],
+  "change.manage": [N, N, N, Y, Y],
   "kb.write": [N, N, Y, Y, Y], // Release 2 additions, not in Doc C
   "kb.publish": [N, N, N, Y, Y],
   "canned.use": [N, N, Y, Y, Y], // Release 2 addition, not in Doc C

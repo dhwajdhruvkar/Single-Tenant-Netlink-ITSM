@@ -51,6 +51,10 @@ Jobs left `running` by a crashed worker are picked up again by themselves when t
 |---|---|
 | `EMAIL_PROVIDER=noop` | Stops all outgoing mail; in-app notifications continue; queued mail jobs succeed without sending (decide whether to re-queue later) |
 | Stop the worker / remove the cron | Stops background work; the app keeps serving. SLA status shown to users is derived on read, so it stays correct |
+| `EMAIL_INTAKE_ENABLED=false` | Stops turning mail into tickets at once (the `mail.intake` schedule stops; mail stays unread in the mailbox and is picked up when re-enabled). Held mail stays visible at `/desk/inbox` |
+| `TEAMS_NOTIFICATIONS_ENABLED=false` | Stops Teams channel posts; queued `notify.teams` jobs do nothing |
+| `APPROVALS_ENABLED=false` | New tickets stop waiting for approval. Tickets already waiting stay on hold until their approver decides or someone cancels them |
+| `CHANGES_ENABLED=false` | Hides change management (pages and API answer 404); data is kept |
 | `AGENTS_VIEW_ALL_TICKETS` | Controls the agent visibility option ([OPEN], default off) |
 | Maintenance | Deploy a build that serves a static page, or scale the web app to zero. The database is untouched |
 

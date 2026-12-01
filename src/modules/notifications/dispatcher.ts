@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { isGuid } from "@/modules/identity/claims";
+import { TeamsNotConfiguredError, type TeamsNotifier } from "./teamsPorts";
 import { enqueueJobs } from "@/modules/jobs/enqueue";
 import type { ClaimedJob, HandlerRegistry } from "@/modules/jobs/runner";
 import { logger } from "@/platform/logging/logger";
@@ -14,10 +15,20 @@ import { excerpt, notificationContent, renderEmail, type ContentCtx, type Notifi
 //  * Internal notes are never emailed, and their text is never copied into a notification.
 //  * Email is a separate job, so a mail outage retries with backoff without re-creating notifications.
 
+export interface TeamsDeps {
+  enabled: () => boolean;
+  notifier: () => TeamsNotifier;
+  /** the webhook URL behind a group's setting name, or null when the setting is empty or not allowed */
+  resolveWebhook: (ref: string) => string | null;
+  includeSubject: boolean;
+}
+
 export interface DispatcherDeps {
   db: PrismaClient;
   mail: () => MailSender;
   appBaseUrl: string;
+  /** Release 2 (15.5). Omit, or leave TEAMS_NOTIFICATIONS_ENABLED off, and no Teams job is ever created. */
+  teams?: TeamsDeps;
 }
 
 const FINAL = ["resolved", "closed", "cancelled"];
@@ -76,6 +87,17 @@ async function deliver(deps: DispatcherDeps, jobKey: string, t: TicketCtx, targe
   });
 }
 
+/**
+ * [OPEN] Default events posted to a group's Teams channel: a ticket arriving in the group, and an SLA breach. One job per event, once only
+ * (dedupe key), created only when Teams is switched on and the ticket's group has a webhook setting.
+ */
+async function enqueueTeams(deps: DispatcherDeps, jobKey: string, t: TicketCtx, event: "created" | "sla_breached", extra: Record<string, unknown> = {}): Promise<void> {
+  if (!deps.teams?.enabled() || !t.assignmentGroupId) return;
+  const g = await deps.db.assignmentGroup.findUnique({ where: { id: t.assignmentGroupId }, select: { teamsWebhookUrlRef: true, active: true } });
+  if (!g?.active || !g.teamsWebhookUrlRef) return;
+  await deps.db.$transaction((tx) => enqueueJobs(tx, [{ kind: "notify.teams", dedupeKey: `teams:${jobKey}`, payload: { ticketId: t.id, event, ...extra } }]));
+}
+
 const keyOf = (job: ClaimedJob) => job.dedupeKey ?? `job:${job.id}`;
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
@@ -109,6 +131,7 @@ export function buildNotificationHandlers(deps: DispatcherDeps): HandlerRegistry
       const actor = onBehalf ? (await loadPeople(db, [t.createdByEmployeeId]))[0] : undefined;
       const targets = await requesterSide(t, onBehalf ? "ticket_logged_on_behalf" : "ticket_created", onBehalf ? "ticket_logged_for" : null);
       await deliver(deps, keyOf(job), t, targets, { requesterName: t.requesterName, actorName: actor?.displayName });
+      await enqueueTeams(deps, keyOf(job), t, "created");
     },
 
     "notify.ticket_assigned": async (job) => {
@@ -183,6 +206,27 @@ export function buildNotificationHandlers(deps: DispatcherDeps): HandlerRegistry
         for (const person of await loadPeople(db, await managerIds(db))) if (!have.has(person.employeeId)) targets.push({ person, kind: "sla_escalation", email: true });
       }
       await deliver(deps, keyOf(job), t, targets, { slaKind: kind });
+      await enqueueTeams(deps, keyOf(job), t, "sla_breached", { kind });
+    },
+
+    "notify.teams": async (job) => {
+      const teams = deps.teams;
+      if (!teams?.enabled()) return; // switched off since the job was queued
+      const p = job.payload as { ticketId?: unknown; event?: unknown; kind?: unknown };
+      const t = await db.ticket.findUnique({ where: { id: isGuid(p.ticketId) ? p.ticketId : "00000000-0000-0000-0000-000000000000" }, select: { id: true, reference: true, subject: true, status: true, priority: true, archivedAt: true, assignmentGroup: { select: { name: true, teamsWebhookUrlRef: true, active: true } } } });
+      if (!t || t.archivedAt || !t.assignmentGroup?.active || !t.assignmentGroup.teamsWebhookUrlRef) return;
+      if (p.event === "sla_breached" && FINAL.includes(t.status)) return; // already dealt with
+      const url = teams.resolveWebhook(t.assignmentGroup.teamsWebhookUrlRef);
+      if (!url) throw new TeamsNotConfiguredError(`The setting ${t.assignmentGroup.teamsWebhookUrlRef} named by group "${t.assignmentGroup.name}" is empty or not allowed.`);
+      const base = deps.appBaseUrl.replace(/\/+$/, "");
+      const breach = p.event === "sla_breached";
+      await teams.notifier().post(url, {
+        title: breach ? `SLA breached: ${t.reference}` : `New ticket in ${t.assignmentGroup.name}: ${t.reference}`,
+        facts: [["Reference", t.reference], ["Priority", t.priority.toUpperCase()], ["Status", t.status.replace(/_/g, " ")], ...(breach ? [["Target", p.kind === "response" ? "first response" : "resolution"] as [string, string]] : [])],
+        ...(teams.includeSubject ? { text: t.subject } : {}),
+        linkTitle: "Open ticket", linkUrl: `${base}/desk/tickets/${t.reference}`,
+      });
+      logger.info("teams message posted", { jobId: job.id, event: breach ? "sla_breached" : "created" });
     },
 
     "notify.email": async (job) => {

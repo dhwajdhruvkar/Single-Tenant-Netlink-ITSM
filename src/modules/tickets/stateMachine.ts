@@ -5,7 +5,9 @@ import { ConflictError, ForbiddenError, NotFoundError, UnprocessableError } from
 
 export const STATUSES = ["new", "assigned", "in_progress", "on_hold", "resolved", "closed", "cancelled"] as const;
 export type Status = (typeof STATUSES)[number];
-export const HOLD_REASONS = ["awaiting_requester", "awaiting_vendor", "awaiting_change", "scheduled", "other"] as const;
+export const AGENT_HOLD_REASONS = ["awaiting_requester", "awaiting_vendor", "awaiting_change", "scheduled", "other"] as const;
+/** `awaiting_approval` is set only by the approval flow (Release 2); an agent can neither choose it nor lift it. */
+export const HOLD_REASONS = [...AGENT_HOLD_REASONS, "awaiting_approval"] as const;
 export type HoldReason = (typeof HOLD_REASONS)[number];
 
 /** Allowed transitions (docs/planning/IMPLEMENTATION_ROADMAP.md, Phase 7). `assigned` is only reached through the assignment operations. */
@@ -29,6 +31,7 @@ export function isAllowedTransition(from: Status, to: Status): boolean {
 export interface TransitionFacts extends TicketAccessFacts {
   status: Status;
   resolvedAt: Date | null;
+  holdReason?: string | null;
 }
 
 export interface TransitionContext {
@@ -81,7 +84,8 @@ export function assertCanTransition(actor: Actor, t: TransitionFacts, to: Status
       throw new ForbiddenError();
     case "cancelled":
       if (can(actor.role, "ticket.escalate", ctx.policy) && agent) return;
-      if (isRequesterOrCreator(actor, t) && t.status === "new") return;
+      // the requester may also withdraw a request that is still waiting for its approval (Release 2)
+      if (isRequesterOrCreator(actor, t) && (t.status === "new" || (t.status === "on_hold" && t.holdReason === "awaiting_approval"))) return;
       throw new ForbiddenError(isRequesterOrCreator(actor, t) ? "A ticket can only be cancelled by its requester while it is still new." : undefined);
   }
 }

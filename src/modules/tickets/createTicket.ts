@@ -9,6 +9,7 @@ import { can } from "@/modules/identity/permissions";
 import { atLeast } from "@/modules/identity/roleMapping";
 import { computeSlaDues } from "@/modules/sla/policy";
 import { systemClock, type Clock } from "@/platform/clock";
+import { requestApprovalForNewTicket } from "@/modules/approvals/service";
 import { linkStagedAttachments } from "@/modules/attachments/service";
 import { ConflictError, ForbiddenError, UnprocessableError } from "@/platform/errors";
 import type { TicketCreatedDTO } from "./dto";
@@ -45,6 +46,8 @@ export interface CreateTicketDeps {
   clock?: Clock;
   /** Injectable for tests (e.g. to prove the whole creation rolls back if the audit write fails). */
   audit?: typeof writeAudit;
+  /** Release 2 (15.2): when enabled, tickets in a category that needs approval wait for the requester's manager. */
+  approvals?: { enabled: boolean };
 }
 
 export interface CreateTicketResult {
@@ -145,7 +148,7 @@ export async function createTicket(deps: CreateTicketDeps, actor: Actor, cmd: Cr
   }
 
   // --- category / details --------------------------------------------------------------------------------------------
-  let category: { id: string; defaultGroupId: string | null; defaultImpact: Level | null; defaultUrgency: Level | null } | null = null;
+  let category: { id: string; defaultGroupId: string | null; defaultImpact: Level | null; defaultUrgency: Level | null; requiresApproval: boolean } | null = null;
   if (cmd.categoryId) {
     const c = await db.category.findUnique({ where: { id: cmd.categoryId } });
     // An empty ticketTypes list means the category applies to every type.
@@ -267,16 +270,23 @@ export async function createTicket(deps: CreateTicketDeps, actor: Actor, cmd: Cr
         },
       });
 
+      // Release 2 (15.2): a category that needs approval puts the new ticket on hold for the requester's manager.
+      const awaitingApproval = await requestApprovalForNewTicket(tx, {
+        enabled: deps.approvals?.enabled === true, categoryRequires: category?.requiresApproval === true, ticketId: created.id, fromStatus: created.status,
+        requesterId: requester.id, requestedById: actor.employeeId, now: createdAt, audit, requestId: cmd.requestId,
+      });
+
       await enqueueJobs(tx, [
         { kind: "notify.ticket_created", dedupeKey: `${created.id}:created`, payload: { ticketId: created.id, recipientEmployeeId: requester.id } },
-        {
+        // While waiting for approval the group is not told; the approval's decision sends this notice.
+        ...(awaitingApproval ? [] : [{
           kind: "notify.ticket_assigned",
           dedupeKey: `${created.id}:assigned`,
           payload: { ticketId: created.id, assignmentGroupId: routing.groupId, assigneeEmployeeId: assigneeId, actorEmployeeId: actor.employeeId },
-        },
+        }]),
       ]);
 
-      return created;
+      return awaitingApproval ? { ...created, status: "on_hold" as const } : created;
     });
     return { ticket: toDTO(ticket), replayed: false };
   } catch (err) {

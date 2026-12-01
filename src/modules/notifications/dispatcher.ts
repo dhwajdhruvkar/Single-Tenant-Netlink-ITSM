@@ -60,6 +60,8 @@ interface Target {
   kind: NotificationKind;
   /** false for group-wide "new ticket in your group" style notices: in-app only */
   email: boolean;
+  /** overrides the default ticket link (an approver is not the ticket's requester and cannot open it; they act from the approvals page) */
+  link?: string;
 }
 
 /** Persist the notifications and enqueue the email jobs, atomically and idempotently. Returns how many in-app rows are new. */
@@ -73,7 +75,7 @@ async function deliver(deps: DispatcherDeps, jobKey: string, t: TicketCtx, targe
       const content = notificationContent(x.kind, { ...ctx, reference: t.reference, subject: t.subject });
       return {
         recipientEmployeeId: x.person.employeeId, type: x.kind, title: content.title, body: content.body,
-        link: `/${areaFor(x.person.role) === "desk" ? "desk" : "my"}/tickets/${t.reference}`, ticketId: t.id, dedupeKey: `${jobKey}:${x.person.employeeId}`,
+        link: x.link ?? `/${areaFor(x.person.role) === "desk" ? "desk" : "my"}/tickets/${t.reference}`, ticketId: t.id, dedupeKey: `${jobKey}:${x.person.employeeId}`,
       };
     });
     const created = await tx.notification.createMany({ data: rows, skipDuplicates: true });
@@ -132,6 +134,28 @@ export function buildNotificationHandlers(deps: DispatcherDeps): HandlerRegistry
       const targets = await requesterSide(t, onBehalf ? "ticket_logged_on_behalf" : "ticket_created", onBehalf ? "ticket_logged_for" : null);
       await deliver(deps, keyOf(job), t, targets, { requesterName: t.requesterName, actorName: actor?.displayName });
       await enqueueTeams(deps, keyOf(job), t, "created");
+    },
+
+    // Release 2 (15.2). The approver is told (in-app and email) with a link to the approvals page; the requester (and creator, if someone filed it for them)
+    // hear the outcome, including the approver's reason when it was rejected.
+    "notify.approval_requested": async (job) => {
+      const p = job.payload as { ticketId?: unknown; approvalId?: unknown };
+      const t = await loadTicket(db, p.ticketId);
+      if (!t || !isGuid(p.approvalId)) return;
+      const a = await db.approval.findUnique({ where: { id: p.approvalId }, select: { state: true, approverEmployeeId: true } });
+      if (!a || a.state !== "pending") return; // already decided or withdrawn
+      const people = await loadPeople(db, [a.approverEmployeeId]);
+      await deliver(deps, keyOf(job), t, people.map((person) => ({ person, kind: "approval_requested" as const, email: true, link: "/my/approvals" })), { requesterName: t.requesterName });
+    },
+
+    "notify.approval_decided": async (job) => {
+      const p = job.payload as { ticketId?: unknown; approvalId?: unknown };
+      const t = await loadTicket(db, p.ticketId);
+      if (!t || !isGuid(p.approvalId)) return;
+      const a = await db.approval.findUnique({ where: { id: p.approvalId }, select: { state: true, comment: true, approver: { select: { displayName: true } } } });
+      if (!a || (a.state !== "approved" && a.state !== "rejected")) return;
+      const kind = a.state === "approved" ? "approval_approved" : "approval_rejected";
+      await deliver(deps, keyOf(job), t, await requesterSide(t, kind, kind), { actorName: a.approver.displayName, ...(a.comment ? { messageExcerpt: excerpt(a.comment) } : {}) });
     },
 
     "notify.ticket_assigned": async (job) => {

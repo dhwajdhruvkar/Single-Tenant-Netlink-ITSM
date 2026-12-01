@@ -63,6 +63,8 @@ const schema = z.object({
 
   EMAIL_PROVIDER: z.enum(["noop", "graph", "smtp"]).default("noop"),
   SUPPORT_MAILBOX: optionalString,
+  /** Release 2 (15.2) [OPEN]: tickets in categories flagged "needs approval" wait for the requester's manager. Off by default. */
+  APPROVALS_ENABLED: bool.default(false),
   TEAMS_NOTIFICATIONS_ENABLED: bool.default(false),
   /** [OPEN] Comma-separated host suffixes a Teams webhook URL may use. Default: logic.azure.com, webhook.office.com, powerplatform.com. */
   TEAMS_WEBHOOK_ALLOWED_HOSTS: optionalString,

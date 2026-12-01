@@ -1,3 +1,4 @@
+import { approvalForTicket } from "@/modules/approvals/service";
 import type { PrismaClient } from "@prisma/client";
 import type { Actor } from "@/modules/identity/actor";
 import { can, type PolicyOptions } from "@/modules/identity/permissions";
@@ -47,6 +48,8 @@ export interface TicketDetailDTO {
   assignmentGroup: { id: string; name: string } | null;
   assignee: { id: string; name: string } | null;
   resolutionNotes: string | null;
+  /** Release 2 (15.2): the latest approval on this ticket, if it ever needed one */
+  approval: { state: string; approverName: string; decidedAt: string | null; comment: string | null } | null;
   createdAt: string;
   updatedAt: string;
   responseDueAt: string | null;
@@ -59,7 +62,7 @@ export interface TicketDetailDTO {
   actions: { statuses: Status[]; canAssign: boolean; canEdit: boolean; canArchive: boolean; canReply: boolean; canNote: boolean };
 }
 
-type Db = Pick<PrismaClient, "ticket" | "attachment" | "ticketMessage" | "ticketEvent" | "companySetting" | "employee">;
+type Db = Pick<PrismaClient, "ticket" | "attachment" | "ticketMessage" | "ticketEvent" | "companySetting" | "employee" | "approval">;
 
 /**
  * Full ticket for one viewer, or null when they may not see it (404). Internal notes, their attachments, internal events and agent-only
@@ -103,8 +106,10 @@ export async function getTicketDetail(db: Db, actor: Actor, reference: string, o
 
   const settings = await loadTicketSettings(db);
   const ctx = { now, reopenWindowDays: settings.reopenWindowDays, policy: opts.policy };
+  const waitingForApproval = t.status === "on_hold" && t.holdReason === "awaiting_approval";
   const statuses = TRANSITIONS[t.status as Status].filter((to) => {
     if (to === "assigned") return false;
+    if (waitingForApproval && to !== "cancelled") return false; // only the approver's decision moves it on (the service enforces this too)
     try {
       assertCanTransition(actor, t as never, to, ctx);
       return true;
@@ -120,7 +125,7 @@ export async function getTicketDetail(db: Db, actor: Actor, reference: string, o
     requester: { id: t.requesterEmployeeId, name: t.requesterName, email: t.requesterEmail, department: t.requesterDepartment, jobTitle: t.requesterJobTitle, location: t.requesterLocation },
     createdBy: { id: t.createdBy.id, name: t.createdBy.displayName },
     assignmentGroup: t.assignmentGroup, assignee: t.assignee ? { id: t.assignee.id, name: t.assignee.displayName } : null,
-    resolutionNotes: t.resolutionNotes, createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString(),
+    resolutionNotes: t.resolutionNotes, approval: await approvalForTicket(db, t.id), createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString(),
     responseDueAt: t.responseDueAt?.toISOString() ?? null, resolveDueAt: t.resolveDueAt?.toISOString() ?? null,
     sla: slaStatus(t, now), attachments,
     messages: messages.map((m) => ({

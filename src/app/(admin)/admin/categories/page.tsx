@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { listCategories } from "@/modules/admin/categories";
 import { can } from "@/modules/identity/permissions";
+import { loadConfig } from "@/platform/config/env";
 import { prisma } from "@/platform/db/prisma";
 import { getPageActor } from "@/platform/http/pageActor";
 import { AppShell } from "@/ui/AppShell";
@@ -15,5 +16,5 @@ export default async function CategoriesPage() {
   if (!actor) redirect("/signin?callbackUrl=/admin/categories");
   if (!can(actor.role, "config.manage")) return <Forbidden />;
   const [categories, groups] = await Promise.all([listCategories(prisma, actor), prisma.assignmentGroup.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })]);
-  return <AppShell><PageHeader title="Categories" /><CategoriesAdmin categories={categories} groups={groups} /></AppShell>;
+  return <AppShell><PageHeader title="Categories" /><CategoriesAdmin categories={categories} groups={groups} approvalsEnabled={loadConfig().APPROVALS_ENABLED} /></AppShell>;
 }

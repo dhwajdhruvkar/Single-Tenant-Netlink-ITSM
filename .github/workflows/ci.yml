@@ -45,6 +45,8 @@ jobs:
         run: npm test
       - name: Create shadow database for the migration drift check
         run: PGPASSWORD=itsm psql -h localhost -U itsm -d itsm_test -c 'CREATE DATABASE itsm_shadow'
+      - name: Destructive migration lint
+        run: npm run lint:migrations
       - name: Migration drift check (migrations vs schema.prisma)
         run: >-
           npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma
@@ -63,6 +65,12 @@ jobs:
         env:
           AUTH_SECRET: ci-build-secret
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (production build, real browser, local database)
+        run: npm run test:e2e
+        env:
+          E2E_DATABASE_URL: postgresql://itsm:itsm@localhost:5432/itsm_e2e_test
 
   secrets:
     # Scans the full history for committed secrets. Pinned image; --redact keeps matches out of the log.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AppError, RateLimitedError } from "@/platform/errors";
 import { assertSameOrigin } from "@/platform/http/csrf";
+import { blockedByMaintenance, isMaintenanceOn, MAINTENANCE_RETRY_SECONDS, MaintenanceError } from "@/platform/http/maintenance";
 import { logger } from "@/platform/logging/logger";
 
 // JSON envelope: success -> { data }, failure -> { error: { code, message, details? } }.
@@ -49,6 +50,7 @@ export function errorResponse(err: unknown, requestId: string): NextResponse {
     { error: { code: appErr.code, message: appErr.message, ...(appErr.details !== undefined ? { details: appErr.details } : {}) } },
     { status: appErr.status },
   );
+  if (appErr instanceof MaintenanceError) res.headers.set("Retry-After", String(MAINTENANCE_RETRY_SECONDS));
   if (appErr instanceof RateLimitedError && appErr.retryAfterSeconds) {
     res.headers.set("Retry-After", String(appErr.retryAfterSeconds));
   }
@@ -64,6 +66,7 @@ export function withApi(
   return async (req: Request, routeCtx?: RouteContext): Promise<Response> => {
     const requestId = requestIdFrom(req);
     try {
+      if (isMaintenanceOn() && blockedByMaintenance(req.method, new URL(req.url).pathname)) throw new MaintenanceError();
       // Cookie-authenticated mutations are origin-checked. Bearer-secret endpoints (cron) opt out with { csrf: false }.
       if (options.csrf !== false) assertSameOrigin(req, process.env.APP_BASE_URL ?? "http://localhost:3000");
       const params = (await routeCtx?.params) ?? {};

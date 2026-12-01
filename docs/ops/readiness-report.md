@@ -81,6 +81,13 @@ Latest local totals on the merged tree: unit and component **678**, integration 
 **Not verified:** posting to a real Teams channel, reading a real mailbox (needs Graph `Mail.ReadWrite` restricted to the support mailbox), real approval and CAB workflows with company staff. Email intake and approvals change how requests flow; run UAT scripts for them before switching them on.
 Not built: catalog forms (15.2), ticket links/merge and CSAT (15.6), AI classification (15.8).
 
+## 6b. Company-server preparation (Phase 16)
+Built and verified locally (`docs/ops/company-server.md`, `database-migration.md`, `disaster-recovery.md`, `break-glass-admin.md`, `docs/modules/storage-providers.md`):
+one image for web and worker with a separate migrator target and a production compose example; S3 and Azure Blob providers (contract tests against **Adobe S3Mock** and **Azurite**, not against real AWS or Azure, and not MinIO, whose image registry was not reachable); per-file storage routing; `scripts/migrate-storage.ts` (copy, verify, switch; never deletes; doubly-confirmed purge); read-only `MAINTENANCE_MODE`; a worker heartbeat; break-glass admin SQL (audited, tested); a database fingerprint (`prisma/ops/verify_counts.sql`).
+Rehearsed locally: dump, restore under restricted roles, grants, and an identical fingerprint; the container read-only, non-root, with health checks, job processing, maintenance mode and the migrator on an empty database.
+Latest local totals: unit and component **714**, integration **555** (with emulators; 2 emulator tests are skipped without them), browser **19**, `npm audit` 0 vulnerabilities, migrations 0001-0009.
+**Not done:** any deployment to a company server; the company PostgreSQL, secret manager, proxy/TLS, log and alerting stack; PITR and restore drills; real S3/Azure storage; real data volumes and migration timings (so the maintenance window is unknown); the image is large (1.9 GB, full Node base).
+
 ## 6. Sign-off
 | Role | Name | Decision | Date | Signature |
 |---|---|---|---|---|

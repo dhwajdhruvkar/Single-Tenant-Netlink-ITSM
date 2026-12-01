@@ -1,3 +1,4 @@
+import type { StorageProviderName } from "@/modules/attachments/ports";
 import type { PrismaClient } from "@prisma/client";
 import { cleanupAttachments } from "@/modules/attachments/service";
 import type { ObjectStorage } from "@/modules/attachments/ports";
@@ -18,6 +19,8 @@ export interface HandlerDeps {
   db: PrismaClient;
   clock?: Clock;
   storage: () => ObjectStorage;
+  /** routes an existing file to its own provider (set in production; omit in tests) */
+  storageFor?: (provider: StorageProviderName) => ObjectStorage;
   /** null when Graph is not configured */
   directory: () => { provider: DirectoryProvider; eligibility: EligibilityConfig } | null;
   /** resolved lazily so a bad EMAIL_PROVIDER only fails email jobs, not the whole runner */
@@ -52,7 +55,7 @@ export function buildHandlers(deps: HandlerDeps): HandlerRegistry {
       if (r.closed) logger.info("tickets auto-closed", { ...r });
     },
     "attachments.cleanup": async () => {
-      const r = await cleanupAttachments({ db: deps.db, storage: deps.storage(), clock });
+      const r = await cleanupAttachments({ db: deps.db, storage: deps.storage(), storageFor: deps.storageFor, clock });
       logger.info("attachments cleaned up", { ...r });
     },
     "directory.delta": async () => {

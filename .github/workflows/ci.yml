@@ -88,5 +88,53 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build production image
+      - name: Build production image (web and worker)
         run: docker build -t netlink-itsm:ci .
+      - name: Build the one-shot migrator image
+        run: docker build --target migrate -t netlink-itsm-migrate:ci .
+      - name: The image refuses an unknown role and runs as a non-root user
+        run: |
+          set +e
+          docker run --rm -e APP_ROLE=bogus netlink-itsm:ci; test $? -eq 64
+          docker run --rm --entrypoint id netlink-itsm:ci -u | grep -qx 1001
+
+  storage-emulators:
+    # The S3 and Azure providers and the storage migration, against emulators (Adobe S3Mock and Azurite). Throwaway credentials, generated per run.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: itsm
+          POSTGRES_PASSWORD: itsm
+          POSTGRES_DB: itsm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U itsm -d itsm_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      - name: Start the emulators
+        run: |
+          KEY=$(openssl rand -base64 32)
+          echo "::add-mask::$KEY"
+          echo "TEST_AZURITE_KEY=$KEY" >> "$GITHUB_ENV"
+          AZURITE_KEY="$KEY" docker compose -f docker-compose.emulators.yml up -d
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:9090/ && break; sleep 2; done
+      - name: Storage contract, routing and migration tests
+        run: npx vitest run --config vitest.integration.config.ts tests/integration/storageProviders.test.ts tests/integration/storageRouting.test.ts tests/integration/storageMigrate.test.ts
+        env:
+          TEST_S3_ENDPOINT: http://localhost:9090
+          TEST_AZURITE_URL: http://127.0.0.1:10000/itsmtest
+          TEST_AZURITE_ACCOUNT: itsmtest

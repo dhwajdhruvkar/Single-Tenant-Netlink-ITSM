@@ -19,3 +19,15 @@ Source: `docs/planning/INFRASTRUCTURE_AND_DEPLOYMENT.md` section 6. Status key: 
 | 12 | Open `[OPEN]` decisions confirmed or consciously accepted | Pending | List in `docs/ops/readiness-report.md` section 4 | |
 
 **Go-live decision:** the owner decides, after items 1-12 are done and the readiness report is signed. A green build is not production readiness.
+
+## If the application will run on a company server (Phase 16)
+| # | Item | Status | Evidence / what is needed |
+|---|---|---|---|
+| S1 | Company PostgreSQL with `itsm_migrator` and `itsm_app`, same major version; grants applied and verified | Pending `[EXTERNAL]` | `prisma/ops/app_role_grants.sql`, `verify_app_role.sql` (rehearsed locally) |
+| S2 | Image built and running as web + worker, read-only filesystem, health checks green | Pending | Verified locally: `docs/ops/company-server.md` |
+| S3 | Object storage bucket/container with versioning; `STORAGE_PROVIDER` set; attachments migrated and verified | Pending `[EXTERNAL]` | `scripts/migrate-storage.ts`; tested against emulators only |
+| S4 | Reverse proxy, TLS, `TRUST_PROXY_HEADERS` only if the proxy overwrites `X-Forwarded-For`; Entra redirect URI for the company hostname | Pending `[EXTERNAL]` | `docs/ops/company-server.md` section 4 |
+| S5 | Database migration rehearsed on a copy with real timings; cutover window agreed | Pending | `docs/ops/database-migration.md` |
+| S6 | Backups, PITR and a restore drill done; RPO/RTO agreed | Pending `[OPEN]` | `docs/ops/disaster-recovery.md` |
+| S7 | Break-glass procedure approved by the IT manager; migrator credentials stored and access-controlled | Pending | `docs/ops/break-glass-admin.md` |
+| S8 | Monitoring and alerts in the company stack (ready, worker heartbeat, dead jobs, queue age, 5xx) | Pending `[EXTERNAL]` | `docs/ops/company-server.md` section 5 |

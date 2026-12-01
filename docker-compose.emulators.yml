@@ -1,0 +1,17 @@
+# Storage emulators for the provider contract tests (TESTING_STRATEGY section 3.6). Local and CI only; never point these at real data.
+#   export AZURITE_KEY=$(openssl rand -base64 32)          # a throwaway key: nothing here is a real credential
+#   docker compose -f docker-compose.emulators.yml up -d
+#   TEST_S3_ENDPOINT=http://localhost:9090 TEST_S3_BUCKET=itsm-test \
+#   TEST_AZURITE_URL=http://127.0.0.1:10000/itsmtest TEST_AZURITE_ACCOUNT=itsmtest TEST_AZURITE_KEY=$AZURITE_KEY npm run test:integration
+# The tests that need an emulator are skipped (and say so) when these variables are not set.
+services:
+  s3:
+    # An S3-compatible emulator (Adobe S3Mock) stands in for MinIO, whose image registry was not reachable when this was written.
+    image: adobe/s3mock:latest
+    ports: ["9090:9090"]   # the tests create their own bucket
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+    environment:
+      AZURITE_ACCOUNTS: "itsmtest:${AZURITE_KEY:?set AZURITE_KEY to a random base64 string}"
+    ports: ["10000:10000"]

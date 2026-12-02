@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { systemClock, type Clock } from "@/platform/clock";
+import { utc } from "@/platform/db/sqlTime";
 import { logger } from "@/platform/logging/logger";
 
 // Database-backed job runner. Stateless: any number of web instances and workers can run it at once. Jobs are claimed with
@@ -51,11 +52,11 @@ async function claim(db: RunOptions["db"], kinds: string[], owner: string, now: 
   if (kinds.length === 0 || limit <= 0) return [];
   const lockedUntil = new Date(now.getTime() + leaseSeconds * 1000);
   return db.$queryRaw<ClaimedJob[]>(Prisma.sql`
-    UPDATE "Job" SET "status" = 'running', "attempts" = "attempts" + 1, "lockedBy" = ${owner}, "lockedUntil" = ${lockedUntil}
+    UPDATE "Job" SET "status" = 'running', "attempts" = "attempts" + 1, "lockedBy" = ${owner}, "lockedUntil" = ${utc(lockedUntil)}
     WHERE "id" IN (
       SELECT "id" FROM "Job"
       WHERE "kind" IN (${Prisma.join(kinds)})
-        AND (("status" = 'queued' AND "runAfter" <= ${now}) OR ("status" = 'running' AND "lockedUntil" < ${now}))
+        AND (("status" = 'queued' AND "runAfter" <= ${utc(now)}) OR ("status" = 'running' AND "lockedUntil" < ${utc(now)}))
       ORDER BY "runAfter" ASC, "createdAt" ASC
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED)
@@ -106,11 +107,11 @@ export async function runDueJobs(opts: RunOptions): Promise<RunResult> {
 async function finish(opts: RunOptions, job: ClaimedJob, outcome: "succeeded" | "dead" | "retry", now: Date, error?: string): Promise<void> {
   // Only the runner that still holds the claim may finish it.
   if (outcome === "succeeded") {
-    await opts.db.$executeRaw`UPDATE "Job" SET "status" = 'succeeded', "completedAt" = ${now}, "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = NULL WHERE "id" = ${job.id}::uuid AND "lockedBy" = ${opts.owner}`;
+    await opts.db.$executeRaw`UPDATE "Job" SET "status" = 'succeeded', "completedAt" = ${utc(now)}, "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = NULL WHERE "id" = ${job.id}::uuid AND "lockedBy" = ${opts.owner}`;
   } else if (outcome === "dead") {
-    await opts.db.$executeRaw`UPDATE "Job" SET "status" = 'dead', "completedAt" = ${now}, "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = ${error ?? null} WHERE "id" = ${job.id}::uuid AND "lockedBy" = ${opts.owner}`;
+    await opts.db.$executeRaw`UPDATE "Job" SET "status" = 'dead', "completedAt" = ${utc(now)}, "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = ${error ?? null} WHERE "id" = ${job.id}::uuid AND "lockedBy" = ${opts.owner}`;
   } else {
     const runAfter = new Date(now.getTime() + backoffMs(job.attempts));
-    await opts.db.$executeRaw`UPDATE "Job" SET "status" = 'queued', "runAfter" = ${runAfter}, "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = ${error ?? null} WHERE "id" = ${job.id}::uuid AND "lockedBy" = ${opts.owner}`;
+    await opts.db.$executeRaw`UPDATE "Job" SET "status" = 'queued', "runAfter" = ${utc(runAfter)}, "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = ${error ?? null} WHERE "id" = ${job.id}::uuid AND "lockedBy" = ${opts.owner}`;
   }
 }

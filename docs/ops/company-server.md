@@ -42,7 +42,7 @@ The startup check refuses to run with missing or weak settings and lists every p
 Logs are JSON lines on stdout (credentials redacted, no personal data) for the company log stack. Alert on:
 - `GET /api/ready` failing (database unreachable or migrations unknown), and the worker health check failing (no heartbeat for 2 minutes);
 - dead jobs: `SELECT count(*) FROM "Job" WHERE status = 'dead'` > 0;
-- oldest queued job older than 5 minutes: `SELECT now() - min("runAfter") FROM "Job" WHERE status = 'queued' AND "runAfter" < now()`;
+- oldest queued job older than 5 minutes: `SELECT (now() AT TIME ZONE 'UTC') - min("runAfter") FROM "Job" WHERE status = 'queued' AND "runAfter" < (now() AT TIME ZONE 'UTC')`;
 - the 5xx rate at the proxy; disk and database connection counts.
 Response steps are in `docs/ops/incident-runbook.md`.
 

@@ -23,6 +23,7 @@
 \endif
 
 BEGIN;
+SET LOCAL timezone = 'UTC'; -- the timestamp columns hold UTC, whatever the database's default time zone is
 
 -- exactly one ACTIVE account for that oid (a disabled account is not re-enabled by this script)
 SELECT count(*) > 0 AS found, coalesce(max(ua.id::text), '') AS account_id, coalesce(max(ua."employeeId"::text), '') AS employee_id, coalesce(max(ua.role::text), '') AS old_role

@@ -2,6 +2,8 @@
 
 How to run the application on a company-managed server instead of Vercel. **Nothing here has been deployed to a company server**: it was verified with Docker on a development machine (see "What was verified"). Phases 12 and 13 (Neon, Vercel) are separate and still need the owner's written approval.
 
+For the step-by-step setup of one VM with the company's PostgreSQL and Microsoft sign-in, see `vm-deployment.md`.
+
 ## 1. What you deploy
 One image, two roles, plus a one-shot migrator (`Dockerfile`):
 

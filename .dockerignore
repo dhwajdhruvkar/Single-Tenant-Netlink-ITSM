@@ -3,6 +3,7 @@
 node_modules
 .next
 .env*
+certs
 !.env.example
 storage-local
 docs

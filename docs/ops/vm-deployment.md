@@ -28,7 +28,9 @@ CREATE DATABASE <db-name> OWNER itsm_migrator;
 \connect <db-name>
 ALTER SCHEMA public OWNER TO itsm_migrator;
 GRANT CONNECT ON DATABASE <db-name> TO itsm_app;
+ALTER DATABASE <db-name> SET timezone = 'UTC';
 ```
+The application stores and compares times as UTC whatever this setting is. Setting it anyway keeps hand-run SQL and reporting tools consistent.
 The database must be new and empty. The application refuses one that holds another application's tables.
 
 If PostgreSQL is on the same VM, the containers connect from Docker's network, not from `localhost`: PostgreSQL must listen on an address they can reach (`listen_addresses`) and `pg_hba.conf` must allow the Docker subnet for these two roles. Do not open port 5432 beyond that.

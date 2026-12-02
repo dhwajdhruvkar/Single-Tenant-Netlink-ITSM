@@ -29,6 +29,13 @@ export function assertLocalTestDatabase(url: string): void {
   }
 }
 
+/** The test database's default time zone. Not UTC on purpose; set TEST_DATABASE_TIMEZONE to try another (e.g. America/Los_Angeles). */
+export function testDatabaseTimeZone(): string {
+  const zone = process.env.TEST_DATABASE_TIMEZONE ?? "Asia/Kolkata";
+  if (!/^[A-Za-z0-9_+/-]+$/.test(zone)) throw new Error("TEST_DATABASE_TIMEZONE is not a time zone name");
+  return zone;
+}
+
 let client: PrismaClient | undefined;
 
 export function testPrisma(): PrismaClient {

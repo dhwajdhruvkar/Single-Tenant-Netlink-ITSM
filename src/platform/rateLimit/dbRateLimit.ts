@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { utcNow } from "@/platform/db/sqlTime";
 import { RateLimitedError } from "@/platform/errors";
 
 // Postgres-backed fixed-window rate limiter: correct across multiple app instances (unlike an in-process Map).
@@ -25,11 +26,11 @@ export function dbRateLimiter(db: Pick<PrismaClient, "$queryRaw">): RateLimiter 
     async check({ key, limit, windowSeconds }) {
       const rows = await db.$queryRaw<{ count: number; secondsLeft: number }[]>(Prisma.sql`
         INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
-        VALUES (${key}, 1, now() + make_interval(secs => ${windowSeconds}))
+        VALUES (${key}, 1, ${utcNow} + make_interval(secs => ${windowSeconds}))
         ON CONFLICT ("key") DO UPDATE SET
-          "count"   = CASE WHEN "RateLimitBucket"."resetAt" <= now() THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
-          "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= now() THEN now() + make_interval(secs => ${windowSeconds}) ELSE "RateLimitBucket"."resetAt" END
-        RETURNING "count", CEIL(EXTRACT(EPOCH FROM ("resetAt" - now())))::int AS "secondsLeft"`);
+          "count"   = CASE WHEN "RateLimitBucket"."resetAt" <= ${utcNow} THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
+          "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= ${utcNow} THEN ${utcNow} + make_interval(secs => ${windowSeconds}) ELSE "RateLimitBucket"."resetAt" END
+        RETURNING "count", CEIL(EXTRACT(EPOCH FROM ("resetAt" - ${utcNow})))::int AS "secondsLeft"`);
       const { count, secondsLeft } = rows[0];
       const allowed = count <= limit;
       return { allowed, remaining: Math.max(0, limit - count), ...(allowed ? {} : { retryAfterSeconds: Math.max(1, secondsLeft) }) };

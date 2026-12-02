@@ -15,6 +15,7 @@
 \endif
 
 BEGIN;
+SET LOCAL timezone = 'UTC'; -- the timestamp columns hold UTC, whatever the database's default time zone is
 
 SELECT count(*) > 0 AS found, coalesce(max(ua.id::text), '') AS account_id, coalesce(max(ua.role::text), '') AS old_role
 FROM "UserAccount" ua JOIN "Employee" e ON e.id = ua."employeeId"

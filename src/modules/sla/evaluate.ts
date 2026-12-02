@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { enqueueJobs } from "@/modules/jobs/enqueue";
+import { utc } from "@/platform/db/sqlTime";
 import { AT_RISK_FRACTION } from "./status";
 
 // Background SLA evaluation. It only sends signals (a "breached" marker, events, notification jobs); the SLA status shown in the UI is
@@ -48,14 +49,14 @@ export async function evaluateSla(db: Db, now: Date, limit = 500): Promise<SlaEv
         ? await db.$queryRaw<{ id: string }[]>(Prisma.sql`
             SELECT "id" FROM "Ticket"
             WHERE "status" IN ('new','assigned','in_progress','on_hold') AND "slaPausedAt" IS NULL AND "archivedAt" IS NULL
-              AND "firstRespondedAt" IS NULL AND "responseBreachedAt" IS NULL AND "responseDueAt" > ${now}
-              AND ${now} >= "createdAt" + ("responseDueAt" - "createdAt") * ${AT_RISK_FRACTION}
+              AND "firstRespondedAt" IS NULL AND "responseBreachedAt" IS NULL AND "responseDueAt" > ${utc(now)}
+              AND ${utc(now)} >= "createdAt" + ("responseDueAt" - "createdAt") * ${AT_RISK_FRACTION}
             LIMIT ${limit}`)
         : await db.$queryRaw<{ id: string }[]>(Prisma.sql`
             SELECT "id" FROM "Ticket"
             WHERE "status" IN ('new','assigned','in_progress','on_hold') AND "slaPausedAt" IS NULL AND "archivedAt" IS NULL
-              AND "resolveBreachedAt" IS NULL AND "resolveDueAt" > ${now}
-              AND ${now} >= "createdAt" + ("resolveDueAt" - "createdAt") * ${AT_RISK_FRACTION}
+              AND "resolveBreachedAt" IS NULL AND "resolveDueAt" > ${utc(now)}
+              AND ${utc(now)} >= "createdAt" + ("resolveDueAt" - "createdAt") * ${AT_RISK_FRACTION}
             LIMIT ${limit}`);
     for (const r of rows) {
       const key = `${r.id}:warn:${kind}`;

@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type { Actor } from "@/modules/identity/actor";
 import type { PolicyOptions } from "@/modules/identity/permissions";
+import { utc } from "@/platform/db/sqlTime";
 import { reportScopeOf, reportScopeSql, type ReportScope } from "./scope";
 
 // SQL aggregates for the dashboards. Everything is computed in Postgres over the scoped ticket set; nothing is fetched and summed in
@@ -83,43 +84,43 @@ export async function reportSummary(db: Db, actor: Actor, p: ReportParams, opts:
       SELECT g."id" AS id, g."name" AS name, count(*)::int AS n FROM "Ticket" t LEFT JOIN "AssignmentGroup" g ON g."id" = t."assignmentGroupId"
       WHERE ${S} AND ${OPEN} GROUP BY 1, 2 ORDER BY n DESC, name ASC`),
     db.$queryRaw<{ d: Date; n: number }[]>(Prisma.sql`
-      SELECT date_trunc('day', t."createdAt" AT TIME ZONE 'UTC')::date AS d, count(*)::int AS n FROM "Ticket" t
-      WHERE ${S} AND t."createdAt" >= ${from} AND t."createdAt" < ${to} GROUP BY 1`),
+      SELECT date_trunc('day', t."createdAt")::date AS d, count(*)::int AS n FROM "Ticket" t
+      WHERE ${S} AND t."createdAt" >= ${utc(from)} AND t."createdAt" < ${utc(to)} GROUP BY 1`),
     db.$queryRaw<{ d: Date; n: number }[]>(Prisma.sql`
-      SELECT date_trunc('day', t."resolvedAt" AT TIME ZONE 'UTC')::date AS d, count(*)::int AS n FROM "Ticket" t
-      WHERE ${S} AND t."resolvedAt" >= ${from} AND t."resolvedAt" < ${to} GROUP BY 1`),
+      SELECT date_trunc('day', t."resolvedAt")::date AS d, count(*)::int AS n FROM "Ticket" t
+      WHERE ${S} AND t."resolvedAt" >= ${utc(from)} AND t."resolvedAt" < ${utc(to)} GROUP BY 1`),
     // time to resolve: tickets resolved in the range
     db.$queryRaw<{ n: number; avg: number | null; med: number | null }[]>(Prisma.sql`
       SELECT count(*)::int AS n, avg(m)::float8 AS avg, percentile_cont(0.5) WITHIN GROUP (ORDER BY m)::float8 AS med FROM (
         SELECT EXTRACT(EPOCH FROM (t."resolvedAt" - t."createdAt")) / 60.0 AS m FROM "Ticket" t
-        WHERE ${S} AND t."resolvedAt" >= ${from} AND t."resolvedAt" < ${to}) x`),
+        WHERE ${S} AND t."resolvedAt" >= ${utc(from)} AND t."resolvedAt" < ${utc(to)}) x`),
     // time to first response: tickets created in the range that have been answered
     db.$queryRaw<{ n: number; avg: number | null; med: number | null }[]>(Prisma.sql`
       SELECT count(*)::int AS n, avg(m)::float8 AS avg, percentile_cont(0.5) WITHIN GROUP (ORDER BY m)::float8 AS med FROM (
         SELECT EXTRACT(EPOCH FROM (t."firstRespondedAt" - t."createdAt")) / 60.0 AS m FROM "Ticket" t
-        WHERE ${S} AND t."createdAt" >= ${from} AND t."createdAt" < ${to} AND t."firstRespondedAt" IS NOT NULL) x`),
+        WHERE ${S} AND t."createdAt" >= ${utc(from)} AND t."createdAt" < ${utc(to)} AND t."firstRespondedAt" IS NOT NULL) x`),
     // resolution SLA: resolved in range, with a due date
     db.$queryRaw<{ total: number; met: number }[]>(Prisma.sql`
       SELECT count(*)::int AS total, count(*) FILTER (WHERE t."resolvedAt" <= t."resolveDueAt")::int AS met FROM "Ticket" t
-      WHERE ${S} AND t."resolvedAt" >= ${from} AND t."resolvedAt" < ${to} AND t."resolveDueAt" IS NOT NULL`),
+      WHERE ${S} AND t."resolvedAt" >= ${utc(from)} AND t."resolvedAt" < ${utc(to)} AND t."resolveDueAt" IS NOT NULL`),
     // response SLA: created in range, with a due date, and either answered or already overdue
     db.$queryRaw<{ total: number; met: number }[]>(Prisma.sql`
       SELECT count(*)::int AS total, count(*) FILTER (WHERE t."firstRespondedAt" IS NOT NULL AND t."firstRespondedAt" <= t."responseDueAt")::int AS met FROM "Ticket" t
-      WHERE ${S} AND t."createdAt" >= ${from} AND t."createdAt" < ${to} AND t."responseDueAt" IS NOT NULL
-        AND (t."firstRespondedAt" IS NOT NULL OR t."responseDueAt" <= ${now})`),
+      WHERE ${S} AND t."createdAt" >= ${utc(from)} AND t."createdAt" < ${utc(to)} AND t."responseDueAt" IS NOT NULL
+        AND (t."firstRespondedAt" IS NOT NULL OR t."responseDueAt" <= ${utc(now)})`),
     // open tickets that are overdue right now (same rule as the UI's derived status: running clock, past a due date)
     db.$queryRaw<{ n: number }[]>(Prisma.sql`
       SELECT count(*)::int AS n FROM "Ticket" t WHERE ${S} AND ${OPEN} AND t."slaPausedAt" IS NULL
-        AND (t."resolveDueAt" <= ${now} OR (t."firstRespondedAt" IS NULL AND t."responseDueAt" <= ${now}))`),
+        AND (t."resolveDueAt" <= ${utc(now)} OR (t."firstRespondedAt" IS NULL AND t."responseDueAt" <= ${utc(now)}))`),
     db.$queryRaw<{ bucket: string; n: number; oldest: number | null }[]>(Prisma.sql`
       SELECT CASE WHEN a < 1 THEN '< 1 day' WHEN a < 3 THEN '1-3 days' WHEN a < 7 THEN '3-7 days' WHEN a < 14 THEN '7-14 days' ELSE '> 14 days' END AS bucket,
              count(*)::int AS n, max(a)::float8 AS oldest
-      FROM (SELECT EXTRACT(EPOCH FROM (${now}::timestamp - t."createdAt")) / 86400.0 AS a FROM "Ticket" t WHERE ${S} AND ${OPEN}) x GROUP BY 1`),
+      FROM (SELECT EXTRACT(EPOCH FROM (${utc(now)} - t."createdAt")) / 86400.0 AS a FROM "Ticket" t WHERE ${S} AND ${OPEN}) x GROUP BY 1`),
     db.$queryRaw<{ id: string; name: string; n: number; med: number | null }[]>(Prisma.sql`
       SELECT e."id" AS id, e."displayName" AS name, count(*)::int AS n,
              percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (t."resolvedAt" - t."createdAt")) / 60.0)::float8 AS med
       FROM "Ticket" t JOIN "Employee" e ON e."id" = t."resolvedByEmployeeId"
-      WHERE ${S} AND t."resolvedAt" >= ${from} AND t."resolvedAt" < ${to}
+      WHERE ${S} AND t."resolvedAt" >= ${utc(from)} AND t."resolvedAt" < ${utc(to)}
       GROUP BY 1, 2 ORDER BY n DESC, name ASC`),
   ]);
 

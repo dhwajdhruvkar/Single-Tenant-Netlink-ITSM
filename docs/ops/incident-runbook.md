@@ -29,7 +29,9 @@ Audience: whoever is on call for the Netlink ITSM. The system is a Next.js web a
 | Dashboard looks wrong | Days are UTC and durations wall-clock by default | See `docs/modules/reporting.md` |
 
 ### Job queue
+Stored times are UTC: run `SET timezone = 'UTC';` first in the same session, or comparisons with `now()` will be off.
 ```sql
+SET timezone = 'UTC';
 -- what is waiting, running, dead
 SELECT kind, status, count(*) FROM "Job" GROUP BY 1,2 ORDER BY 1,2;
 -- the newest failures and why
@@ -41,6 +43,7 @@ SELECT name, "lastSlotAt", "lastSuccessAt", left("lastError", 80) FROM "JobSched
 ```
 After the cause is fixed, retry dead mail jobs (at-least-once delivery: a retry can duplicate an email that was in fact sent):
 ```sql
+SET timezone = 'UTC';
 UPDATE "Job" SET status = 'queued', attempts = 0, "runAfter" = now(), "lockedBy" = NULL, "lockedUntil" = NULL, "lastError" = NULL, "completedAt" = NULL
 WHERE status = 'dead' AND kind = 'notify.email';
 ```
@@ -61,6 +64,7 @@ Jobs left `running` by a crashed worker are picked up again by themselves when t
 ## 4. Security incidents
 - **Suspected account compromise.** Revoke their sessions at once, then disable the account if needed. Both take effect on the person's next request (the app re-reads the database every time):
   ```sql
+  SET timezone = 'UTC';
   UPDATE "UserAccount" SET "sessionVersion" = "sessionVersion" + 1 WHERE "employeeId" = '<employee id>';
   UPDATE "UserAccount" SET status = 'disabled', "disabledAt" = now(), "disabledReason" = '<incident ref>' WHERE "employeeId" = '<employee id>';
   ```

@@ -34,7 +34,7 @@ describe("dbRateLimiter", () => {
     const rule = { key: "w", limit: 1, windowSeconds: 60 };
     await limiter.check(rule);
     expect((await limiter.check(rule)).allowed).toBe(false);
-    await prisma.$executeRawUnsafe(`UPDATE "RateLimitBucket" SET "resetAt" = now() - interval '1 second' WHERE key = 'w'`);
+    await prisma.$executeRawUnsafe(`UPDATE "RateLimitBucket" SET "resetAt" = (now() AT TIME ZONE 'UTC') - interval '1 second' WHERE key = 'w'`);
     expect((await limiter.check(rule)).allowed).toBe(true);
   });
 

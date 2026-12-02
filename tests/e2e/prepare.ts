@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { PrismaClient } from "@prisma/client";
+import { PRISMA_CLI } from "../support/cli";
 import { assertLocalTestDatabase, resetDatabase } from "../integration/setup";
 
 // Run by the web server command before `next start` (Playwright starts the server before global setup). Creates (if needed), migrates and empties the disposable e2e database. Refuses anything that is not a local database named *_test.
@@ -16,7 +17,7 @@ async function prepare() {
   } finally {
     await maintenance.$disconnect();
   }
-  execFileSync("npx", ["prisma", "migrate", "deploy"], { stdio: "pipe", env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url } });
+  execFileSync(process.execPath, [PRISMA_CLI, "migrate", "deploy"], { stdio: "pipe", env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url } });
   const prisma = new PrismaClient({ datasourceUrl: url });
   try {
     await resetDatabase(prisma);

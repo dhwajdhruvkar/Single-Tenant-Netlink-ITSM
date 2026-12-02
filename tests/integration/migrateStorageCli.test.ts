@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { DatabaseStorage } from "@/modules/attachments/providers/databaseStorage";
 import { stageAttachment } from "@/modules/attachments/service";
 import { DEFAULT_TEST_DATABASE_URL, disconnect, resetDatabase, testPrisma } from "./setup";
+import { TSX_CLI } from "../support/cli";
 import { PNG } from "../support/files";
 import { world } from "../support/world";
 
@@ -13,7 +14,7 @@ afterAll(async () => { await disconnect(); });
 
 const URL_ = process.env.TEST_DATABASE_URL ?? DEFAULT_TEST_DATABASE_URL;
 const where = `${new URL(URL_).pathname.slice(1)}@${new URL(URL_).hostname}`;
-const run = (...args: string[]) => spawnSync("npx", ["tsx", "scripts/migrate-storage.ts", ...args], { encoding: "utf8", env: { ...process.env, DATABASE_URL: URL_, DIRECT_URL: URL_, STORAGE_LOCAL_DIR: "storage-local/cli-test", APP_ENV: "local" }, timeout: 90_000 });
+const run = (...args: string[]) => spawnSync(process.execPath, [TSX_CLI, "scripts/migrate-storage.ts", ...args], { encoding: "utf8", env: { ...process.env, DATABASE_URL: URL_, DIRECT_URL: URL_, STORAGE_LOCAL_DIR: "storage-local/cli-test", APP_ENV: "local" }, timeout: 90_000 });
 
 describe("scripts/migrate-storage.ts", () => {
   it("refuses bad arguments with exit code 2 and says why", () => {

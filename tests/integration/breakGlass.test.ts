@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { disconnect, resetDatabase, testPrisma } from "./setup";
 import { DEFAULT_TEST_DATABASE_URL } from "./setup";
@@ -12,14 +13,16 @@ afterAll(async () => { await disconnect(); });
 
 const URL_ = process.env.TEST_DATABASE_URL ?? DEFAULT_TEST_DATABASE_URL;
 const hasPsql = spawnSync("psql", ["--version"]).status === 0;
-const viaDocker = !hasPsql && spawnSync("docker", ["exec", "single-tenant-netlink-itsm-postgres-1", "psql", "--version"]).status === 0;
+// Without a local psql, use the one inside the compose Postgres container. Its name depends on the folder compose was started from, so look it up.
+const container = hasPsql ? "" : (spawnSync("docker", ["ps", "-q", "--filter", "label=com.docker.compose.service=postgres", "--filter", `publish=${new URL(URL_).port || "5432"}`], { encoding: "utf8" }).stdout ?? "").trim().split(/\s+/)[0];
+const viaDocker = container !== "" && spawnSync("docker", ["exec", container, "psql", "--version"]).status === 0;
 
 /** Runs a script the way an operator would: psql with -v variables. */
 function psql(file: string, vars: Record<string, string>) {
   const args = ["-v", "ON_ERROR_STOP=1", ...Object.entries(vars).flatMap(([k, v]) => ["-v", `${k}=${v}`])];
   if (hasPsql) return spawnSync("psql", [URL_, ...args, "-f", file], { encoding: "utf8" });
-  const sql = spawnSync("cat", [file], { encoding: "utf8" }).stdout;
-  return spawnSync("docker", ["exec", "-i", "single-tenant-netlink-itsm-postgres-1", "psql", "-U", "itsm", "-d", new URL(URL_).pathname.slice(1), ...args], { encoding: "utf8", input: sql });
+  const sql = readFileSync(file, "utf8");
+  return spawnSync("docker", ["exec", "-i", container, "psql", "-U", "itsm", "-d", new URL(URL_).pathname.slice(1), ...args], { encoding: "utf8", input: sql });
 }
 const GRANT = "prisma/ops/break_glass_grant_admin.sql", REVOKE = "prisma/ops/break_glass_revoke_admin.sql";
 

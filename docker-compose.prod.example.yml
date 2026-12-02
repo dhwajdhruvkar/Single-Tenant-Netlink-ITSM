@@ -1,16 +1,19 @@
 # EXAMPLE production layout for a company server (Phase 16). Copy, adapt and review with company IT; nothing here is a real secret or host.
 # PostgreSQL is EXTERNAL (company-managed). Run the services behind a reverse proxy that terminates TLS and overwrites X-Forwarded-For.
 #
-#   1. Put the settings in .env.production (never commit it): see .env.example and docs/ops/company-server.md section 3.
-#   2. docker compose -f docker-compose.prod.example.yml --profile migrate run --rm migrate     # apply migrations (uses MIGRATOR_DATABASE_URL, once)
-#   3. docker compose -f docker-compose.prod.example.yml up -d web worker
+#   1. On the VM: copy docker/production.env.example to .env.production and docker/migrate.env.example to .env.migrate, and fill them in (never commit them).
+#   2. docker compose -f docker-compose.prod.example.yml --profile migrate run --rm migrate     # apply migrations, once per release
+#   3. docker compose -f docker-compose.prod.example.yml up -d web worker                       # add `--profile proxy` and `proxy` for HTTPS
+# Full guide, including database roles and Entra sign-in: docs/ops/vm-deployment.md
 #
-# DATABASE_URL is the RUNTIME role (itsm_app); DIRECT_URL / MIGRATOR_DATABASE_URL is the owner role (itsm_migrator) and is given ONLY to the migrate job.
+# DATABASE_URL in .env.production is the RUNTIME role (itsm_app). The owner role (itsm_migrator) is in .env.migrate, which ONLY the migrate job reads.
 x-app: &app
   image: netlink-itsm:${ITSM_VERSION:-latest}      # build with: docker build -t netlink-itsm:<version> .
   env_file: .env.production
   restart: unless-stopped
   init: true
+  extra_hosts:
+    - "host.docker.internal:host-gateway"           # lets a container reach a PostgreSQL installed on this same VM
   read_only: true                                    # the image writes nothing to its own filesystem
   tmpfs:
     - /tmp
@@ -61,6 +64,26 @@ services:
     image: netlink-itsm-migrate:${ITSM_VERSION:-latest}   # build with: docker build --target migrate -t netlink-itsm-migrate:<version> .
     profiles: ["migrate"]
     restart: "no"
-    environment:
-      DATABASE_URL: ${MIGRATOR_DATABASE_URL:?set MIGRATOR_DATABASE_URL (the itsm_migrator role)}
-      DIRECT_URL: ${MIGRATOR_DATABASE_URL}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env.migrate                           # needs Docker Compose 2.24+; optional so web/worker start without the owner credentials on disk
+        required: false
+
+  proxy:                                             # optional HTTPS termination; leave out if the company already has a reverse proxy
+    image: caddy:2.10-alpine
+    profiles: ["proxy"]
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

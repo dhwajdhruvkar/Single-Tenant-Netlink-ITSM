@@ -1,0 +1,7 @@
+# HTTPS in front of the web service (compose profile "proxy"). Copy to docker/Caddyfile and replace <itsm-hostname>.
+# Certificate: put the company-issued certificate (full chain) and key in ./certs/ on the VM. Never commit them.
+# Caddy replaces any X-Forwarded-For sent by a client, which is what TRUST_PROXY_HEADERS=1 relies on.
+<itsm-hostname> {
+	tls /certs/itsm.crt /certs/itsm.key
+	reverse_proxy web:3000
+}

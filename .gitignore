@@ -15,6 +15,10 @@ next-env.d.ts
 .DS_Store
 *.pem
 
+# VM deployment: certificates, private keys and the filled-in proxy config
+/certs/
+/docker/Caddyfile
+
 # debug
 npm-debug.log*
 yarn-debug.log*

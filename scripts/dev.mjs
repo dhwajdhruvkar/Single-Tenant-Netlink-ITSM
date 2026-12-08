@@ -208,8 +208,11 @@ async function ensureDatabase() {
 
 function portableBinDir() {
   const pkg = `@embedded-postgres/${process.platform === "win32" ? "windows" : process.platform}-${process.arch}`;
+  // The package exports only its JS entry (not package.json), so look in node_modules first, then go up from the entry file.
+  const direct = join(root, "node_modules", ...pkg.split("/"), "native", "bin");
+  if (existsSync(direct)) return direct;
   try {
-    return join(dirname(req.resolve(`${pkg}/package.json`)), "native", "bin");
+    return join(dirname(dirname(req.resolve(pkg))), "native", "bin"); // <pkg>/dist/index.js -> <pkg>/native/bin
   } catch {
     return null;
   }
@@ -258,7 +261,8 @@ function start(name, cmdArgs) {
   child.on("exit", (code) => {
     if (stopping) return;
     console.error(`[dev] ${name} exited (code ${code}); stopping everything.`);
-    stopAll(code ?? 1);
+    stopAll(code === 0 ? 0 : 1); // Windows reports a killed process as 4294967295
+
   });
   children.push(child);
 }

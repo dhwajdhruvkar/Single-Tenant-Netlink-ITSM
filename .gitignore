@@ -38,6 +38,9 @@ yarn-error.log*
 # local object storage provider (development only)
 /storage-local
 
+# local demo environment: portable database, captured mail/Teams, attachments, heartbeat (scripts/dev.mjs)
+/.local/
+
 # vercel / test output
 .vercel
 /coverage

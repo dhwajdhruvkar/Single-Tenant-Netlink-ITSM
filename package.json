@@ -11,7 +11,8 @@
     "effect": "3.22.5"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
@@ -26,7 +27,9 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed:reference": "tsx prisma/seed-reference.ts",
-    "setup:local": "node scripts/setup-local.mjs",
+    "db:seed:demo": "tsx prisma/seed-demo.ts",
+    "demo:mail": "node scripts/demo-inbound-mail.mjs",
+    "setup:local": "node scripts/dev.mjs --setup-only",
     "worker": "tsx worker.ts"
   },
   "dependencies": {
@@ -57,5 +60,12 @@
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "vitest": "4.1.12"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/darwin-arm64": "17.12.0-beta.19",
+    "@embedded-postgres/darwin-x64": "17.12.0-beta.19",
+    "@embedded-postgres/linux-arm64": "17.12.0-beta.19",
+    "@embedded-postgres/linux-x64": "17.12.0-beta.19",
+    "@embedded-postgres/windows-x64": "17.12.0-beta.19"
   }
 }

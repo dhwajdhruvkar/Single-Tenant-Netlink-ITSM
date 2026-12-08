@@ -30,8 +30,10 @@ export function jobHandlers() {
 
 export function jobSchedules() {
   const cfg = loadConfig();
-  const configured = Boolean(cfg.GRAPH_TENANT_ID && cfg.GRAPH_CLIENT_ID && cfg.GRAPH_CLIENT_SECRET);
-  return defaultSchedules({ directorySyncEnabled: cfg.DIRECTORY_SYNC_ENABLED && configured, emailIntakeEnabled: cfg.EMAIL_INTAKE_ENABLED && configured && Boolean(cfg.SUPPORT_MAILBOX) });
+  const graph = Boolean(cfg.GRAPH_TENANT_ID && cfg.GRAPH_CLIENT_ID && cfg.GRAPH_CLIENT_SECRET);
+  const directory = cfg.DIRECTORY_PROVIDER === "local" || graph;
+  const intake = cfg.EMAIL_INTAKE_PROVIDER === "local" || graph;
+  return defaultSchedules({ directorySyncEnabled: cfg.DIRECTORY_SYNC_ENABLED && directory, emailIntakeEnabled: cfg.EMAIL_INTAKE_ENABLED && intake && Boolean(cfg.SUPPORT_MAILBOX) });
 }
 
 export const runnerId = (kind: string) => `${kind}:${hostname()}:${process.pid}`;

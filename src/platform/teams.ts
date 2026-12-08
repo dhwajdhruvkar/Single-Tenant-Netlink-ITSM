@@ -1,3 +1,4 @@
+import { CAPTURE_PREFIX, CaptureTeamsNotifier } from "@/modules/notifications/providers/captureTeamsNotifier";
 import { NoopTeamsNotifier } from "@/modules/notifications/providers/noopTeamsNotifier";
 import { DEFAULT_ALLOWED_HOSTS, WebhookTeamsNotifier } from "@/modules/notifications/providers/webhookTeamsNotifier";
 import type { TeamsNotifier } from "@/modules/notifications/teamsPorts";
@@ -21,10 +22,15 @@ export function teamsAllowedHosts(): string[] {
 }
 
 export function getTeamsNotifier(): TeamsNotifier {
-  return loadConfig().TEAMS_NOTIFICATIONS_ENABLED ? new WebhookTeamsNotifier({ allowedHosts: teamsAllowedHosts() }) : new NoopTeamsNotifier();
+  const cfg = loadConfig();
+  if (!cfg.TEAMS_NOTIFICATIONS_ENABLED) return new NoopTeamsNotifier();
+  // local demo only: the card is written to LOCAL_CAPTURE_DIR/teams and no webhook is ever called
+  return cfg.TEAMS_PROVIDER === "capture" ? new CaptureTeamsNotifier(cfg.LOCAL_CAPTURE_DIR) : new WebhookTeamsNotifier({ allowedHosts: teamsAllowedHosts() });
 }
 
 export function teamsDeps() {
   const cfg = loadConfig();
-  return { enabled: () => cfg.TEAMS_NOTIFICATIONS_ENABLED, notifier: getTeamsNotifier, resolveWebhook: (ref: string) => resolveTeamsWebhook(ref), includeSubject: cfg.TEAMS_INCLUDE_SUBJECT };
+  // In capture mode a group's setting name is only a label for the captured card: no environment variable (and no URL) is read.
+  const resolveWebhook = cfg.TEAMS_PROVIDER === "capture" ? (ref: string) => (WEBHOOK_REF.test(ref) ? `${CAPTURE_PREFIX}${ref}` : null) : (ref: string) => resolveTeamsWebhook(ref);
+  return { enabled: () => cfg.TEAMS_NOTIFICATIONS_ENABLED, notifier: getTeamsNotifier, resolveWebhook, includeSubject: cfg.TEAMS_INCLUDE_SUBJECT };
 }

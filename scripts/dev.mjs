@@ -108,6 +108,13 @@ env.DIRECT_URL ??= env.DATABASE_URL;
 env.ITSM_BIND_HOST = HOST;
 env.NEXT_TELEMETRY_DISABLED = "1";
 
+// the same rules the app enforces at start-up, checked here so the problem is named before anything starts (values never printed)
+if (env.AUTH_MODE === "demo") {
+  const pw = env.DEMO_LOGIN_PASSWORD ?? "";
+  if (pw.length < 16) die(`DEMO_LOGIN_PASSWORD in .env.local is ${pw.length ? `only ${pw.length} characters` : "missing"}; demo sign-in needs at least 16. Use a longer password (a passphrase such as four words works), or delete .env.local to have a new one generated.`);
+  if ((env.AUTH_SECRET ?? "").length < 32) die("AUTH_SECRET in .env.local must be at least 32 characters. Delete .env.local to have a new one generated.");
+}
+
 // ---------- 2. the database must be the local one ----------
 let db;
 try { db = new URL(env.DATABASE_URL ?? ""); } catch { die("DATABASE_URL is missing or not a URL (.env.local)."); }

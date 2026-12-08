@@ -27,6 +27,10 @@ export default defineConfig({
       DATABASE_URL: E2E_DATABASE_URL, DIRECT_URL: E2E_DATABASE_URL, AUTH_SECRET: E2E_AUTH_SECRET, AUTH_TRUST_HOST: "true",
       APP_ENV: "local", APP_BASE_URL: `http://localhost:${E2E_PORT}`, EMAIL_PROVIDER: "noop", APPROVALS_ENABLED: "true", CHANGES_ENABLED: "true",
       ENTRA_TENANT_ID: "11111111-1111-1111-1111-111111111111", ENTRA_CLIENT_ID: "22222222-2222-2222-2222-222222222222", ENTRA_CLIENT_SECRET: "e2e-not-used",
+
+      // A developer's .env.local (npm run dev) turns on the local demo settings; the production server here must not inherit them.
+      AUTH_MODE: "entra", DIRECTORY_PROVIDER: "graph", TEAMS_PROVIDER: "webhook", TEAMS_NOTIFICATIONS_ENABLED: "false", EMAIL_INTAKE_PROVIDER: "graph",
+      EMAIL_INTAKE_ENABLED: "false", STORAGE_PROVIDER: "database", DIRECTORY_SYNC_ENABLED: "false",
     },
   },
 });

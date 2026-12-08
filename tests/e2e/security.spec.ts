@@ -131,3 +131,16 @@ test.describe("browser hardening", () => {
     await c.close();
   });
 });
+
+test.describe("local demo sign-in", () => {
+  test("does not exist on a production server: no persona form, and the demo callback creates no session", async ({ page, request }) => {
+    await page.goto("/signin");
+    await expect(page.getByText("Sign in with Microsoft")).toBeVisible();
+    await expect(page.getByText(/Local demo sign-in/)).toHaveCount(0);
+    await expect(page.locator("select[name=persona]")).toHaveCount(0);
+
+    const csrf = await (await request.get("/api/auth/csrf")).json();
+    const r = await request.post("/api/auth/callback/local-demo", { form: { csrfToken: csrf.csrfToken, persona: "admin", password: "x".repeat(24) }, maxRedirects: 0, headers: { Origin: BASE } });
+    expect(r.headers()["set-cookie"] ?? "").not.toContain("authjs.session-token=");
+  });
+});

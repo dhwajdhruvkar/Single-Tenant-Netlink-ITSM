@@ -8,7 +8,7 @@ export interface OutboundEmail {
 }
 
 export interface MailSender {
-  readonly provider: "noop" | "graph" | "smtp";
+  readonly provider: "noop" | "graph" | "smtp" | "capture";
   /** Throws on failure so the job runner can retry with backoff. */
   send(mail: OutboundEmail): Promise<void>;
 }

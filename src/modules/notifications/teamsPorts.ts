@@ -12,7 +12,7 @@ export interface TeamsMessage {
 }
 
 export interface TeamsNotifier {
-  readonly provider: "noop" | "webhook";
+  readonly provider: "noop" | "webhook" | "capture";
   /** Throws on failure so the job runner can retry with backoff. The webhook URL is a credential and must never appear in an error. */
   post(webhookUrl: string, message: TeamsMessage): Promise<void>;
 }

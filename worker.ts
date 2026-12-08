@@ -6,6 +6,7 @@ import { prisma } from "@/platform/db/prisma";
 import { logger } from "@/platform/logging/logger";
 import { runJobsOnce, runnerId } from "@/platform/jobs";
 import { runWorker } from "@/platform/workerLoop";
+import { checkLocalEnvironment, localOnlySettingsRequested } from "@/platform/localOnly";
 
 const BATCH = 50;
 /** The container health check reads this file's modification time: if the loop stops ticking, the worker is reported unhealthy. */
@@ -14,6 +15,10 @@ const beat = () => writeFile(HEARTBEAT, String(Date.now())).catch(() => undefine
 
 async function main() {
   const cfg = loadConfig();
+  if (localOnlySettingsRequested(cfg)) {
+    const check = checkLocalEnvironment();
+    if (!check.ok) throw new Error(`Local demo settings are only allowed on a local machine: ${check.problems.join(", ")}`);
+  }
   const owner = runnerId("worker");
   const abort = new AbortController();
   for (const sig of ["SIGTERM", "SIGINT"] as const) {

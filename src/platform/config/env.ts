@@ -76,7 +76,7 @@ const schema = z.object({
   MAINTENANCE_MODE: bool.default(false),
   ATTACHMENT_REQUIRE_CLEAN_SCAN: bool.default(false),
 
-  EMAIL_PROVIDER: z.enum(["noop", "graph", "smtp"]).default("noop"),
+  EMAIL_PROVIDER: z.enum(["noop", "graph", "smtp", "capture"]).default("noop"),
   SUPPORT_MAILBOX: optionalString,
   /** Release 2 (15.2) [OPEN]: tickets in categories flagged "needs approval" wait for the requester's manager. Off by default. */
   APPROVALS_ENABLED: bool.default(false),
@@ -89,6 +89,20 @@ const schema = z.object({
   TEAMS_WEBHOOK_ALLOWED_HOSTS: optionalString,
   /** [OPEN] Whether channel posts include the ticket subject (default off: reference, priority and a link only). */
   TEAMS_INCLUDE_SUBJECT: bool.default(false),
+
+  /**
+   * Local demonstration environment (docs/demo/local-demo.md). Every option below other than the defaults is refused unless APP_ENV is local,
+   * and is checked again at run time by src/platform/localOnly.ts (loopback host, local itsm_dev database, no deployment platform).
+   *  - AUTH_MODE: "entra" (default, Microsoft sign-in only) or "demo" (synthetic personas with a machine-generated password, local only).
+   *  - DIRECTORY_PROVIDER / TEAMS_PROVIDER / EMAIL_INTAKE_PROVIDER "local"/"capture" and EMAIL_PROVIDER "capture" keep everything on this
+   *    machine: messages are written to LOCAL_CAPTURE_DIR instead of being sent.
+   */
+  AUTH_MODE: z.enum(["entra", "demo"]).default("entra"),
+  DEMO_LOGIN_PASSWORD: optionalString,
+  DIRECTORY_PROVIDER: z.enum(["graph", "local"]).default("graph"),
+  TEAMS_PROVIDER: z.enum(["webhook", "capture"]).default("webhook"),
+  EMAIL_INTAKE_PROVIDER: z.enum(["graph", "local"]).default("graph"),
+  LOCAL_CAPTURE_DIR: z.string().default("./.local/capture"),
 
   CRON_SECRET: optionalString,
   JOBS_INLINE_DISPATCH: bool.default(true),
@@ -143,6 +157,19 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
   if (cfg.STORAGE_PROVIDER === "azure_blob") {
     if (!cfg.AZURE_STORAGE_CONTAINER) problems.push("AZURE_STORAGE_CONTAINER: required when STORAGE_PROVIDER is azure_blob");
     if (!cfg.AZURE_STORAGE_CONNECTION_STRING && !(cfg.AZURE_STORAGE_ACCOUNT && cfg.AZURE_STORAGE_KEY)) problems.push("AZURE_STORAGE_CONNECTION_STRING, or AZURE_STORAGE_ACCOUNT and AZURE_STORAGE_KEY: required when STORAGE_PROVIDER is azure_blob");
+  }
+  // Local-only options: refused unless the environment explicitly says APP_ENV=local (the schema default does not count).
+  const localOnly: string[] = [];
+  if (cfg.AUTH_MODE === "demo") localOnly.push("AUTH_MODE=demo");
+  if (cfg.DIRECTORY_PROVIDER === "local") localOnly.push("DIRECTORY_PROVIDER=local");
+  if (cfg.TEAMS_PROVIDER === "capture") localOnly.push("TEAMS_PROVIDER=capture");
+  if (cfg.EMAIL_INTAKE_PROVIDER === "local") localOnly.push("EMAIL_INTAKE_PROVIDER=local");
+  if (cfg.EMAIL_PROVIDER === "capture") localOnly.push("EMAIL_PROVIDER=capture");
+  if (localOnly.length && env.APP_ENV !== "local") problems.push(`${localOnly.join(", ")}: only allowed when APP_ENV is local`);
+  if (cfg.AUTH_MODE === "demo") {
+    if (!cfg.DEMO_LOGIN_PASSWORD || cfg.DEMO_LOGIN_PASSWORD.length < 16) problems.push("DEMO_LOGIN_PASSWORD: required (at least 16 characters) when AUTH_MODE is demo");
+    if (!cfg.AUTH_SECRET || cfg.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET: required (at least 32 characters) when AUTH_MODE is demo");
+    if (cfg.TRUST_PROXY_HEADERS) problems.push("TRUST_PROXY_HEADERS: must be false when AUTH_MODE is demo (demo sign-in is for this machine only)");
   }
   if (cfg.APP_ENV === "production" || cfg.APP_ENV === "staging") {
     for (const key of PRODUCTION_REQUIRED) {

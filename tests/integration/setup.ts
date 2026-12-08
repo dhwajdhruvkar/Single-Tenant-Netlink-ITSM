@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 // and the database name must end in _test. They truncate tables between files, so this guard is the safety net that keeps
 // them away from any cloud database.
 
-export const DEFAULT_TEST_DATABASE_URL = "postgresql://itsm:itsm@localhost:5432/itsm_test";
+export const DEFAULT_TEST_DATABASE_URL = "postgresql://itsm:itsm@127.0.0.1:5432/itsm_test";
 const ALLOWED_HOSTS = new Set(["localhost", "127.0.0.1", "postgres"]);
 
 export function testDatabaseUrl(): string {

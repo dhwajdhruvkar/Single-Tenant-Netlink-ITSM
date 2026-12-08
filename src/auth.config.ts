@@ -1,7 +1,8 @@
 import type { NextAuthConfig } from "next-auth";
 
 // Edge-safe part of the Auth.js config (no database, no Node-only imports). Used by the proxy.
-// There is deliberately NO Credentials/demo/local-password provider anywhere in this application.
+// Microsoft Entra ID is the only sign-in outside a developer's own machine. The one exception is the synthetic-persona demo sign-in in
+// src/auth.ts, which exists only when AUTH_MODE=demo and every local-only check passes (src/platform/localOnly.ts).
 
 const PUBLIC_PREFIXES = ["/signin", "/access-denied", "/api/auth", "/api/health", "/api/ready", "/api/internal/jobs/run", "/_next", "/favicon"];
 

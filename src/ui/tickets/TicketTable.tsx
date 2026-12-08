@@ -1,38 +1,39 @@
 import Link from "next/link";
+import { Inbox } from "lucide-react";
 import type { TicketRowDTO } from "@/modules/tickets/list";
+import { EmptyState } from "@/ui/ds/display";
+import { PriorityBadge, StatusBadge } from "./badges";
 import { SlaBadge } from "./SlaBadge";
 
-const label = (s: string) => s.replace(/_/g, " ");
-
 export function TicketTable({ rows, basePath, showQueue }: { rows: TicketRowDTO[]; basePath: string; showQueue: boolean }) {
-  if (rows.length === 0) return <p className="p-4 text-sm text-gray-600">No tickets match.</p>;
+  if (rows.length === 0) return <EmptyState icon={<Inbox size={24} strokeWidth={1.6} />}title="No tickets match." description="Try another view, status or search term." />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="table-scroll">
+      <table className="data-table">
         <caption className="sr-only">Tickets</caption>
-        <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
+        <thead>
           <tr>
-            <th scope="col" className="px-2 py-2">Ticket</th>
-            <th scope="col" className="px-2 py-2">Subject</th>
-            <th scope="col" className="px-2 py-2">Status</th>
-            <th scope="col" className="px-2 py-2">Priority</th>
-            {showQueue ? <th scope="col" className="px-2 py-2">Requester</th> : null}
-            {showQueue ? <th scope="col" className="px-2 py-2">Group / assignee</th> : null}
-            <th scope="col" className="px-2 py-2">SLA</th>
-            <th scope="col" className="px-2 py-2">Opened</th>
+            <th scope="col">Ticket</th>
+            <th scope="col">Subject</th>
+            <th scope="col">Status</th>
+            <th scope="col">Priority</th>
+            {showQueue ? <th scope="col">Requester</th> : null}
+            {showQueue ? <th scope="col">Group / assignee</th> : null}
+            <th scope="col">SLA</th>
+            <th scope="col">Opened</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-b border-gray-100 hover:bg-gray-50">
-              <td className="px-2 py-2 font-medium"><Link className="text-blue-700 underline" href={`${basePath}/${r.reference}`}>{r.reference}</Link></td>
-              <td className="px-2 py-2">{r.subject}</td>
-              <td className="px-2 py-2">{label(r.status)}</td>
-              <td className="px-2 py-2">{r.priority.toUpperCase()}</td>
-              {showQueue ? <td className="px-2 py-2">{r.requesterName}</td> : null}
-              {showQueue ? <td className="px-2 py-2">{r.assignmentGroup ?? "-"} / {r.assignee ?? "unassigned"}</td> : null}
-              <td className="px-2 py-2"><SlaBadge level={r.sla} /></td>
-              <td className="px-2 py-2 text-gray-500">{r.createdAt.slice(0, 10)}</td>
+            <tr key={r.id}>
+              <td style={{ whiteSpace: "nowrap" }}><Link className="mono" style={{ fontWeight: 700, color: "var(--brand-600)", textDecoration: "none" }} href={`${basePath}/${r.reference}`}>{r.reference}</Link></td>
+              <td style={{ fontWeight: 600, color: "var(--text)", minWidth: 220 }}>{r.subject}</td>
+              <td><StatusBadge status={r.status} /></td>
+              <td><PriorityBadge priority={r.priority} /></td>
+              {showQueue ? <td>{r.requesterName}</td> : null}
+              {showQueue ? <td><span>{r.assignmentGroup ?? "-"}</span><span className="muted"> / {r.assignee ?? "unassigned"}</span></td> : null}
+              <td><SlaBadge level={r.sla} /></td>
+              <td className="muted" style={{ whiteSpace: "nowrap" }}>{r.createdAt.slice(0, 10)}</td>
             </tr>
           ))}
         </tbody>
@@ -44,10 +45,10 @@ export function TicketTable({ rows, basePath, showQueue }: { rows: TicketRowDTO[
 export function Pager({ page, totalPages, hrefFor }: { page: number; totalPages: number; hrefFor: (page: number) => string }) {
   if (totalPages <= 1) return null;
   return (
-    <nav aria-label="Pagination" className="mt-3 flex items-center gap-3 text-sm">
-      {page > 1 ? <Link className="text-blue-700 underline" href={hrefFor(page - 1)}>Previous</Link> : <span className="text-gray-400">Previous</span>}
-      <span>Page {page} of {totalPages}</span>
-      {page < totalPages ? <Link className="text-blue-700 underline" href={hrefFor(page + 1)}>Next</Link> : <span className="text-gray-400">Next</span>}
+    <nav aria-label="Pagination" style={{ marginTop: 14, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, fontSize: "0.82rem" }}>
+      {page > 1 ? <Link className="btn btn-ghost" href={hrefFor(page - 1)}>Previous</Link> : <span className="btn btn-ghost" aria-disabled="true" style={{ opacity: 0.5 }}>Previous</span>}
+      <span className="muted" style={{ padding: "0 4px", fontVariantNumeric: "tabular-nums" }}>Page {page} of {totalPages}</span>
+      {page < totalPages ? <Link className="btn btn-ghost" href={hrefFor(page + 1)}>Next</Link> : <span className="btn btn-ghost" aria-disabled="true" style={{ opacity: 0.5 }}>Next</span>}
     </nav>
   );
 }

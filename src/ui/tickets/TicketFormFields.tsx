@@ -9,15 +9,15 @@ export interface CategoryChoice {
   ticketTypes: string[];
 }
 
-const input = "mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
+const input = "input mt-1";
 
 export function Field({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <div className="mb-4">
-      <label htmlFor={id} className="block text-sm font-medium text-gray-800">{label}</label>
-      {hint ? <p id={`${id}-hint`} className="text-xs text-gray-500">{hint}</p> : null}
+      <label htmlFor={id} className="field-label">{label}</label>
+      {hint ? <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p> : null}
       {children}
-      {error ? <p id={`${id}-error`} className="mt-1 text-xs text-red-700">{error}</p> : null}
+      {error ? <p id={`${id}-error`} className="mt-1 text-xs text-danger-fg">{error}</p> : null}
     </div>
   );
 }
@@ -36,7 +36,7 @@ export function TicketFormFields({
   return (
     <>
       <fieldset className="mb-4">
-        <legend className="text-sm font-medium text-gray-800">What do you need?</legend>
+        <legend className="field-label">What do you need?</legend>
         <div className="mt-1 flex gap-4 text-sm">
           {([["incident", "Something is broken"], ["service_request", "I need something"]] as const).map(([value, label]) => (
             <label key={value} className="flex items-center gap-1">

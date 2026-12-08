@@ -23,9 +23,9 @@ export default async function MyTicketPage({ params, searchParams }: { params: P
   return (
     <AppShell>
       <LivePoller />
-      <TicketDetailView ticket={ticket} created={created === "1"} />
-      <RequesterActions reference={ticket.reference} version={ticket.version} statuses={ticket.actions.statuses} />
-      {ticket.actions.canReply ? <MessageComposer reference={ticket.reference} version={ticket.version} canNote={false} attachments={attachmentsUiConfig()} /> : <p className="mt-4 text-sm text-gray-500">This ticket is closed. Open a new ticket if you still need help.</p>}
+      <TicketDetailView ticket={ticket} created={created === "1"} aside={<RequesterActions reference={ticket.reference} version={ticket.version} statuses={ticket.actions.statuses} />}>
+        {ticket.actions.canReply ? <MessageComposer reference={ticket.reference} version={ticket.version} canNote={false} attachments={attachmentsUiConfig()} /> : <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>This ticket is closed. Open a new ticket if you still need help.</p>}
+      </TicketDetailView>
     </AppShell>
   );
 }

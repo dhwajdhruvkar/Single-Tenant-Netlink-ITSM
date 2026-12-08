@@ -11,7 +11,7 @@ export function ErrorSummary({ message, fields }: { message: string | null; fiel
   if (!message) return null;
   const entries = Object.entries(fields);
   return (
-    <div ref={ref} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+    <div ref={ref} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
       <p className="font-medium">{message}</p>
       {entries.length > 0 ? (
         <ul className="mt-1 list-disc pl-5">

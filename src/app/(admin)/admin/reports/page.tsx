@@ -17,7 +17,7 @@ export default async function AdminReports({ searchParams }: { searchParams: Pro
   return (
     <AppShell>
       <PageHeader title="Reports" description="Service levels and workload across all tickets." />
-      {"error" in data ? <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">{data.error}</p>
+      {"error" in data ? <p role="alert" className="rounded-md border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">{data.error}</p>
         : <ReportsView summary={data.summary} groups={data.groups} basePath="/admin/reports" canExport from={data.from} to={data.to} />}
     </AppShell>
   );

@@ -13,6 +13,6 @@ export async function changesActor(path: string, permission: "change.view" | "ch
 }
 
 export const STATUS_STYLE: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-800", submitted: "bg-amber-100 text-amber-900", approved: "bg-green-100 text-green-900", rejected: "bg-red-100 text-red-900",
-  scheduled: "bg-blue-100 text-blue-900", implementing: "bg-blue-200 text-blue-950", completed: "bg-green-100 text-green-900", failed: "bg-red-100 text-red-900", closed: "bg-gray-200 text-gray-800", cancelled: "bg-gray-200 text-gray-700",
+  draft: "bg-neutral-bg text-ink", submitted: "bg-warning-bg text-warning-fg", approved: "bg-success-bg text-success-fg", rejected: "bg-danger-bg text-danger-fg",
+  scheduled: "bg-info-bg text-info-fg", implementing: "bg-info-bg text-info-fg", completed: "bg-success-bg text-success-fg", failed: "bg-danger-bg text-danger-fg", closed: "bg-surface-3 text-ink", cancelled: "bg-surface-3 text-ink-2",
 };

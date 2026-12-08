@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Card } from "@/ui/primitives";
+import { ShieldAlert } from "lucide-react";
+import { EmptyState } from "@/ui/ds/display";
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +18,16 @@ export default async function AccessDeniedPage({ searchParams }: { searchParams:
   const { reason } = await searchParams;
   const message = (reason && MESSAGES[reason]) || FALLBACK;
   return (
-    <main className="mx-auto mt-24 max-w-sm p-4">
-      <Card>
-        <h1 className="text-xl font-semibold">Access denied</h1>
-        <p className="mt-2 text-sm text-gray-700">{message}</p>
-        <Link href="/signin" className="mt-4 inline-block text-sm text-blue-700 underline">
-          Back to sign in
-        </Link>
-      </Card>
+    <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem 1rem", background: "var(--bg)" }}>
+      <div className="panel anim-fade-up" style={{ width: "100%", maxWidth: 420 }}>
+        <EmptyState
+          headingLevel={1}
+          icon={<ShieldAlert size={24} strokeWidth={1.6} />}
+          title="Access denied"
+          description={message}
+          action={<Link href="/signin" className="btn btn-primary">Back to sign in</Link>}
+        />
+      </div>
     </main>
   );
 }

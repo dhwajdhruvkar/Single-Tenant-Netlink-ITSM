@@ -53,23 +53,23 @@ export function ArticleEditor({ article, categories, moves, canEdit }: { article
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(); }} aria-label={article ? "Edit article" : "New article"} className="max-w-3xl">
-      {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`mb-3 rounded border p-2 text-sm ${message.kind === "error" ? "border-red-300 bg-red-50 text-red-800" : "border-green-300 bg-green-50 text-green-800"}`}>{message.text}</p> : null}
-      <label htmlFor="kb-title" className="block text-sm font-medium">Title</label>
+      {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`mb-3 rounded border p-2 text-sm ${message.kind === "error" ? "border-danger-border bg-danger-bg text-danger-fg" : "border-success-border bg-success-bg text-success-fg"}`}>{message.text}</p> : null}
+      <label htmlFor="kb-title" className="field-label">Title</label>
       <input id="kb-title" className={inputClass} value={title} maxLength={200} disabled={!canEdit} onChange={(e) => setTitle(e.target.value)} />
-      <label htmlFor="kb-body" className="mt-3 block text-sm font-medium">Text <span className="font-normal text-gray-600">(plain text; blank lines make paragraphs)</span></label>
+      <label htmlFor="kb-body" className="field-label mt-3">Text <span className="font-normal text-muted">(plain text; blank lines make paragraphs)</span></label>
       <textarea id="kb-body" className={`${inputClass} min-h-72 font-mono`} value={body} maxLength={50000} disabled={!canEdit} onChange={(e) => setBody(e.target.value)} />
       <div className="mt-3 flex flex-wrap gap-4">
         <div>
-          <label htmlFor="kb-audience" className="block text-sm font-medium">Who can read it</label>
+          <label htmlFor="kb-audience" className="field-label">Who can read it</label>
           <select id="kb-audience" className={inputClass} value={audience} disabled={!canEdit} onChange={(e) => setAudience(e.target.value)}><option value="employees">Everyone</option><option value="agents">Agents only</option></select>
         </div>
         <div>
-          <label htmlFor="kb-category" className="block text-sm font-medium">Category (optional)</label>
+          <label htmlFor="kb-category" className="field-label">Category (optional)</label>
           <select id="kb-category" className={inputClass} value={categoryId} disabled={!canEdit} onChange={(e) => setCategoryId(e.target.value)}><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {canEdit ? <button type="submit" className={btnClass} disabled={busy || title.trim().length < 3 || !body.trim()}>{article ? "Save changes" : "Create draft"}</button> : <span className="text-sm text-gray-600">Only a manager can edit a published or archived article.</span>}
+        {canEdit ? <button type="submit" className={btnClass} disabled={busy || title.trim().length < 3 || !body.trim()}>{article ? "Save changes" : "Create draft"}</button> : <span className="text-sm text-muted">Only a manager can edit a published or archived article.</span>}
         {article ? moves.map((m) => <button key={m} type="button" className={ghostClass} disabled={busy} onClick={() => move(m)}>{STATUS_LABEL[m]}</button>) : null}
       </div>
     </form>

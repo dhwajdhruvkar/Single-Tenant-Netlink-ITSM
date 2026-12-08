@@ -83,17 +83,17 @@ export function AssistedTicketForm({
       {requester ? (
         <div className="mb-4">
           <RequesterCard profile={{ displayName: requester.displayName, mail: requester.mail ?? requester.userPrincipalName, department: requester.department, jobTitle: requester.jobTitle, officeLocation: requester.officeLocation }} />
-          <button type="button" className="mt-1 text-xs text-blue-700 underline" onClick={clearRequester}>Choose a different employee</button>
+          <button type="button" className="mt-1 text-xs font-medium text-link hover:underline" onClick={clearRequester}>Choose a different employee</button>
         </div>
       ) : (
         <div className="mb-4"><EmployeeSearch onSelect={select} /></div>
       )}
 
-      <p className="mb-4 text-sm text-gray-600">Created by: <strong>{agentName}</strong></p>
+      <p className="mb-4 text-sm text-muted">Created by: <strong>{agentName}</strong></p>
 
       {recent.length > 0 ? (
-        <aside className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm" aria-label="Recent tickets for this employee">
-          <h2 className="font-semibold text-amber-900">Recent tickets for this employee</h2>
+        <aside className="mb-4 rounded-md border border-warning-border bg-warning-bg p-3 text-sm" aria-label="Recent tickets for this employee">
+          <h2 className="font-semibold text-warning-fg">Recent tickets for this employee</h2>
           <ul className="mt-1 list-disc pl-5">
             {recent.map((t) => <li key={t.id}>{t.reference}: {t.subject} ({t.status})</li>)}
           </ul>

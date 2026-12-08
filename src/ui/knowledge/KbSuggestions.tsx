@@ -25,13 +25,13 @@ export function KbSuggestions({ subject }: { subject: string }) {
   const shown = hits && hits.for === subject.trim() && subject.trim().length >= 4 ? hits.items : [];
   if (shown.length === 0) return null;
   return (
-    <aside aria-label="Suggested articles" className="mb-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm">
-      <h2 className="font-medium text-gray-900">These articles might help</h2>
+    <aside aria-label="Suggested articles" className="mb-4 rounded-md border border-info-border bg-brand-tint p-3 text-sm">
+      <h2 className="font-medium text-ink">These articles might help</h2>
       <ul className="mt-1 space-y-1">
         {shown.map((h) => (
           <li key={h.slug}>
-            <a href={`/kb/${encodeURIComponent(h.slug)}`} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">{h.title}</a>
-            <span className="block text-xs text-gray-600">{h.excerpt}</span>
+            <a href={`/kb/${encodeURIComponent(h.slug)}`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{h.title}</a>
+            <span className="block text-xs text-muted">{h.excerpt}</span>
           </li>
         ))}
       </ul>

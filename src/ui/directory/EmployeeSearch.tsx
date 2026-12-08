@@ -87,7 +87,7 @@ export function EmployeeSearch({ onSelect, searchUrl = "/api/directory/employees
 
   return (
     <div className="relative">
-      <label htmlFor={`${listId}-input`} className="block text-sm font-medium text-gray-800">Find the employee</label>
+      <label htmlFor={`${listId}-input`} className="field-label">Find the employee</label>
       <input
         id={`${listId}-input`}
         role="combobox"
@@ -96,21 +96,21 @@ export function EmployeeSearch({ onSelect, searchUrl = "/api/directory/employees
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
         autoComplete="off"
-        className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="input mt-1"
         placeholder="Name, email or employee number"
         value={query}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
       />
-      <div aria-live="polite" className="text-xs text-gray-500">
+      <div aria-live="polite" className="text-xs text-muted">
         {shown.kind === "loading" ? "Searching…" : shown.kind === "results" ? `${items.length} result${items.length === 1 ? "" : "s"}` : ""}
       </div>
       {open && shown.kind !== "idle" ? (
-        <ul id={listId} role="listbox" className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-gray-200 bg-white shadow">
-          {shown.kind === "error" ? <li className="px-3 py-2 text-sm text-red-700">{shown.message}</li> : null}
+        <ul id={listId} role="listbox" className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line bg-surface shadow">
+          {shown.kind === "error" ? <li className="px-3 py-2 text-sm text-danger-fg">{shown.message}</li> : null}
           {shown.kind === "results" && items.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-gray-600">No matching employees. New people are looked up in the company directory automatically, so check the spelling.</li>
+            <li className="px-3 py-2 text-sm text-muted">No matching employees. New people are looked up in the company directory automatically, so check the spelling.</li>
           ) : null}
           {items.map((e, i) => (
             <li
@@ -118,13 +118,13 @@ export function EmployeeSearch({ onSelect, searchUrl = "/api/directory/employees
               id={`${listId}-opt-${i}`}
               role="option"
               aria-selected={i === active}
-              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-blue-50" : ""}`}
+              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-brand-tint" : ""}`}
               onMouseDown={(ev) => { ev.preventDefault(); choose(e); }}
               onMouseEnter={() => setActive(i)}
             >
-              <div className="font-medium text-gray-900">{e.displayName}</div>
-              <div className="text-xs text-gray-600">{[e.jobTitle, e.department, e.officeLocation].filter(Boolean).join(" · ") || "No department or title in directory"}</div>
-              <div className="text-xs text-gray-500">{e.mail ?? e.userPrincipalName}</div>
+              <div className="font-medium text-ink">{e.displayName}</div>
+              <div className="text-xs text-muted">{[e.jobTitle, e.department, e.officeLocation].filter(Boolean).join(" · ") || "No department or title in directory"}</div>
+              <div className="text-xs text-muted">{e.mail ?? e.userPrincipalName}</div>
             </li>
           ))}
         </ul>

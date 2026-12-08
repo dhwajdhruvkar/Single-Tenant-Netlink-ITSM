@@ -128,7 +128,7 @@ test("6. a manager reviews the dashboard and downloads the CSV; an admin edits a
 
   const a = await open(ctx.admin, "/admin/groups");
   await a.getByLabel("Name", { exact: true }).fill("Network team");
-  await a.getByRole("button", { name: /create|add/i }).first().click();
+  await a.getByRole("main").getByRole("button", { name: /create|add/i }).first().click(); // the shell has its own "Create Ticket"
   await expect.poll(async () => prisma.assignmentGroup.count({ where: { name: "Network team" } })).toBe(1);
   expect(await prisma.auditLog.count({ where: { action: { startsWith: "group." } } })).toBeGreaterThan(0);
   await a.close();

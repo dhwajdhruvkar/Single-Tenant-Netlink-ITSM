@@ -32,19 +32,14 @@ export default async function DeskTicketPage({ params, searchParams }: { params:
   return (
     <AppShell>
       <LivePoller />
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div>
-          <TicketDetailView ticket={ticket} created={created === "1"} />
-          {ticket.actions.canReply ? <MessageComposer reference={ticket.reference} version={ticket.version} canNote={ticket.actions.canNote} attachments={attachmentsUiConfig()} canned={canned} /> : <p className="mt-4 text-sm text-gray-500">This ticket is closed.</p>}
-        </div>
-        <aside>
-          <AgentActions
-            reference={ticket.reference} version={ticket.version} me={actor.employeeId} statuses={ticket.actions.statuses} canAssign={ticket.actions.canAssign}
-            canEdit={ticket.actions.canEdit} canArchive={ticket.actions.canArchive} groups={groups}
-            current={{ groupId: ticket.assignmentGroup?.id ?? null, assigneeId: ticket.assignee?.id ?? null, priority: ticket.priority, impact: ticket.impact, urgency: ticket.urgency, priorityOverridden: ticket.priorityOverridden }}
-          />
-        </aside>
-      </div>
+      <TicketDetailView ticket={ticket} created={created === "1"}
+        aside={<AgentActions
+          reference={ticket.reference} version={ticket.version} me={actor.employeeId} statuses={ticket.actions.statuses} canAssign={ticket.actions.canAssign}
+          canEdit={ticket.actions.canEdit} canArchive={ticket.actions.canArchive} groups={groups}
+          current={{ groupId: ticket.assignmentGroup?.id ?? null, assigneeId: ticket.assignee?.id ?? null, priority: ticket.priority, impact: ticket.impact, urgency: ticket.urgency, priorityOverridden: ticket.priorityOverridden }}
+        />}>
+        {ticket.actions.canReply ? <MessageComposer reference={ticket.reference} version={ticket.version} canNote={ticket.actions.canNote} attachments={attachmentsUiConfig()} canned={canned} /> : <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>This ticket is closed.</p>}
+      </TicketDetailView>
     </AppShell>
   );
 }

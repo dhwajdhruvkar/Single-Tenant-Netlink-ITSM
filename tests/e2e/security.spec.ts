@@ -137,7 +137,7 @@ test.describe("local demo sign-in", () => {
     await page.goto("/signin");
     await expect(page.getByText("Sign in with Microsoft")).toBeVisible();
     await expect(page.getByText(/Local demo sign-in/)).toHaveCount(0);
-    await expect(page.locator("select[name=persona]")).toHaveCount(0);
+    await expect(page.locator("[name=persona]")).toHaveCount(0); // the persona picker is radio cards now; any control named persona counts
 
     const csrf = await (await request.get("/api/auth/csrf")).json();
     const r = await request.post("/api/auth/callback/local-demo", { form: { csrfToken: csrf.csrfToken, persona: "admin", password: "x".repeat(24) }, maxRedirects: 0, headers: { Origin: BASE } });

@@ -9,7 +9,7 @@ export interface GroupChoice {
   members: { id: string; displayName: string }[];
 }
 
-const input = "mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
+const input = "input mt-1";
 
 /** Fields only agents may set. The assignee list is filtered to the selected group's members. Shown only to agent+ (the server re-checks). */
 export function AgentOnlyFields({
@@ -23,8 +23,8 @@ export function AgentOnlyFields({
 }) {
   const members = groups.find((g) => g.id === value.assignmentGroupId)?.members ?? [];
   return (
-    <fieldset className="mb-4 rounded-md border border-gray-200 p-3">
-      <legend className="px-1 text-sm font-semibold text-gray-700">Service desk fields</legend>
+    <fieldset className="panel-2 mb-4" style={{ padding: "0.85rem 1rem" }}>
+      <legend className="label" style={{ padding: "0 4px" }}>Service desk fields</legend>
 
       <Field id="channel" label="How did the request arrive?">
         <select id="channel" className={input} value={value.channel} onChange={(e) => onChange({ channel: e.target.value as AgentFields["channel"] })}>

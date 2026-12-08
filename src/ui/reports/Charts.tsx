@@ -7,10 +7,10 @@ const nf = new Intl.NumberFormat("en-GB");
 
 export function StatTile({ label, value, hint, tone = "plain" }: { label: string; value: ReactNode; hint?: string; tone?: "plain" | "bad" }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-600">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold ${tone === "bad" ? "text-red-700" : "text-gray-900"}`}>{value}</div>
-      {hint ? <div className="mt-0.5 text-xs text-gray-600">{hint}</div> : null}
+    <div className="rounded-lg border border-line bg-surface p-4 shadow-sm">
+      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
+      <div className={`mt-1 text-2xl font-semibold ${tone === "bad" ? "text-danger-fg" : "text-ink"}`}>{value}</div>
+      {hint ? <div className="mt-0.5 text-xs text-muted">{hint}</div> : null}
     </div>
   );
 }
@@ -20,14 +20,14 @@ export function BarList({ title, rows, empty = "Nothing to show." }: { title: st
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <figure aria-label={title}>
-      <figcaption className="mb-2 text-sm font-medium text-gray-900">{title}</figcaption>
-      {rows.length === 0 || rows.every((r) => r.value === 0) ? <p className="text-sm text-gray-600">{empty}</p> : (
+      <figcaption className="mb-2 text-sm font-medium text-ink">{title}</figcaption>
+      {rows.length === 0 || rows.every((r) => r.value === 0) ? <p className="text-sm text-muted">{empty}</p> : (
         <ul className="space-y-1.5">
           {rows.map((r) => (
             <li key={r.label} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-2 text-sm">
-              <span className="truncate text-gray-800" title={r.label}>{r.label}</span>
-              <span className="h-3 rounded bg-gray-100" aria-hidden="true"><span className="block h-3 rounded bg-blue-700" style={{ width: `${(r.value / max) * 100}%` }} /></span>
-              <span className="text-right tabular-nums text-gray-900">{nf.format(r.value)}</span>
+              <span className="truncate text-ink" title={r.label}>{r.label}</span>
+              <span className="h-3 rounded bg-neutral-bg" aria-hidden="true"><span className="block h-3 rounded bg-brand-solid" style={{ width: `${(r.value / max) * 100}%` }} /></span>
+              <span className="text-right tabular-nums text-ink">{nf.format(r.value)}</span>
             </li>
           ))}
         </ul>
@@ -46,12 +46,12 @@ export function TrendChart({ title, points }: { title: string; points: { day: st
   const total = points.reduce((n, p) => n + p.created + p.resolved, 0);
   return (
     <figure aria-label={title}>
-      <figcaption className="mb-2 flex flex-wrap items-center gap-3 text-sm font-medium text-gray-900">
+      <figcaption className="mb-2 flex flex-wrap items-center gap-3 text-sm font-medium text-ink">
         {title}
-        <span className="flex items-center gap-1 text-xs font-normal text-gray-700"><svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="#1d4ed8" strokeWidth="2.5" /></svg>Created</span>
-        <span className="flex items-center gap-1 text-xs font-normal text-gray-700"><svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="#15803d" strokeWidth="2.5" strokeDasharray="5 3" /></svg>Resolved</span>
+        <span className="flex items-center gap-1 text-xs font-normal text-ink-2"><svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="#1d4ed8" strokeWidth="2.5" /></svg>Created</span>
+        <span className="flex items-center gap-1 text-xs font-normal text-ink-2"><svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="#15803d" strokeWidth="2.5" strokeDasharray="5 3" /></svg>Resolved</span>
       </figcaption>
-      {total === 0 ? <p className="text-sm text-gray-600">No tickets created or resolved in this period.</p> : (
+      {total === 0 ? <p className="text-sm text-muted">No tickets created or resolved in this period.</p> : (
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${points.length} days, peak ${max}`} className="h-auto w-full">
           {[0, 0.5, 1].map((f) => (
             <g key={f}>
@@ -66,11 +66,11 @@ export function TrendChart({ title, points }: { title: string; points: { day: st
         </svg>
       )}
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-blue-700">Show the numbers</summary>
+        <summary className="cursor-pointer text-link">Show the numbers</summary>
         <div className="mt-2 max-h-60 overflow-auto">
-          <table className="w-full text-left text-xs"><caption className="sr-only">{title}</caption>
-            <thead><tr><th scope="col" className="py-1 pr-3">Day (UTC)</th><th scope="col" className="pr-3">Created</th><th scope="col">Resolved</th></tr></thead>
-            <tbody>{points.map((p) => <tr key={p.day} className="border-t border-gray-100"><th scope="row" className="py-1 pr-3 font-normal">{p.day}</th><td className="pr-3 tabular-nums">{p.created}</td><td className="tabular-nums">{p.resolved}</td></tr>)}</tbody>
+          <table className="data-table"><caption className="sr-only">{title}</caption>
+            <thead><tr><th scope="col">Day (UTC)</th><th scope="col">Created</th><th scope="col">Resolved</th></tr></thead>
+            <tbody>{points.map((p) => <tr key={p.day} className="border-t border-line"><th scope="row" className="py-1 pr-3 font-normal">{p.day}</th><td className="tabular-nums">{p.created}</td><td className="tabular-nums">{p.resolved}</td></tr>)}</tbody>
           </table>
         </div>
       </details>

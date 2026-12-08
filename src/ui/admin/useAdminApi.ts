@@ -37,6 +37,6 @@ export function useAdminApi() {
   return { call, busy, error };
 }
 
-export const inputClass = "mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
-export const btnClass = "rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50";
-export const ghostClass = "rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50";
+export const inputClass = "input mt-1";
+export const btnClass = "btn btn-primary";
+export const ghostClass = "btn btn-ghost";

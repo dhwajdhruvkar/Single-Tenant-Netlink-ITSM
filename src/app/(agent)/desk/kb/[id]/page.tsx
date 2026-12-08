@@ -31,11 +31,11 @@ export default async function EditArticle({ params }: { params: Promise<{ id: st
   return (
     <AppShell>
       <PageHeader title={a.title} description={`Status: ${a.status.replace("_", " ")} · version ${a.version} · by ${a.authorName}`} />
-      <p className="mb-3 text-sm"><Link href="/desk/kb" className="text-blue-700 underline">All articles</Link>{a.status === "published" ? <> · <Link href={`/kb/${a.slug}`} className="text-blue-700 underline">View as readers see it</Link></> : null}</p>
+      <p className="mb-3 text-sm"><Link href="/desk/kb" className="font-medium text-link hover:underline">All articles</Link>{a.status === "published" ? <> · <Link href={`/kb/${a.slug}`} className="font-medium text-link hover:underline">View as readers see it</Link></> : null}</p>
       <ArticleEditor article={{ id: a.id, version: a.version, title: a.title, body: a.body, audience: a.audience, categoryId: a.categoryId, status: a.status }} categories={categories} moves={movesFor(a.status, publisher)} canEdit={canEdit} />
       <section className="mt-8 max-w-3xl" aria-label="Version history">
-        <h2 className="text-sm font-semibold">Version history</h2>
-        <ul className="mt-1 text-sm text-gray-700">{a.versions.map((v) => <li key={v.version}>Version {v.version}: {v.title} ({v.editedBy}, {v.createdAt.slice(0, 16).replace("T", " ")} UTC)</li>)}</ul>
+        <h2 className="section-title" style={{ margin: "0 0 8px" }}>Version history</h2>
+        <ul className="mt-1 text-sm text-ink-2">{a.versions.map((v) => <li key={v.version}>Version {v.version}: {v.title} ({v.editedBy}, {v.createdAt.slice(0, 16).replace("T", " ")} UTC)</li>)}</ul>
       </section>
     </AppShell>
   );

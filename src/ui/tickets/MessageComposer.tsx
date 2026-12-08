@@ -36,20 +36,21 @@ export function MessageComposer({
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="Add a message" className="mt-4">
-      {error ? <p role="alert" className="mb-2 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{error.message}</p> : null}
-      <label htmlFor="message-body" className="block text-sm font-medium text-gray-800">{internal ? "Internal note (not visible to the requester)" : "Reply"}</label>
+    <form onSubmit={onSubmit} aria-label="Add a message">
+      {error ? <p role="alert" className="mb-2 rounded border border-danger-border bg-danger-bg p-2 text-sm text-danger-fg">{error.message}</p> : null}
+      <label htmlFor="message-body" className="field-label">{internal ? "Internal note (not visible to the requester)" : "Reply"}</label>
       <textarea
         id="message-body"
-        className={`mt-1 min-h-24 w-full rounded-md border px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${internal ? "border-amber-400 bg-amber-50" : "border-gray-300"}`}
+        className="textarea"
+        style={{ minHeight: 110, resize: "vertical", ...(internal ? { background: "var(--note-bg)", borderColor: "var(--warning-solid)" } : {}) }}
         value={body}
         maxLength={10000}
         onChange={(e) => setBody(e.target.value)}
       />
       {canned.length > 0 ? (
-        <div className="mt-1">
-          <label htmlFor="canned-pick" className="block text-sm text-gray-700">Insert a canned response</label>
-          <select id="canned-pick" className="mt-1 rounded-md border border-gray-300 px-2 py-1 text-sm" value="" onChange={(e) => {
+        <div className="mt-3">
+          <label htmlFor="canned-pick" className="field-label">Insert a canned response</label>
+          <select id="canned-pick" className="input mt-1 w-auto" value="" onChange={(e) => {
             const c = canned.find((x) => x.id === e.target.value);
             if (c) setBody((b) => (b.trim() ? `${b.replace(/\s+$/, "")}\n\n${c.body}` : c.body).slice(0, 10000));
           }}>
@@ -59,13 +60,13 @@ export function MessageComposer({
         </div>
       ) : null}
       {canNote ? (
-        <label className="mt-1 flex items-center gap-2 text-sm">
+        <label className="mt-3 flex items-center gap-2" style={{ fontSize: "0.84rem", color: "var(--text-secondary)" }}>
           <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
           Internal note (agents only)
         </label>
       ) : null}
       {attachments ? <div className="mt-2"><AttachmentPicker key={pickerKey} maxBytes={attachments.maxBytes} onChange={setIds} onBusyChange={setUploading} /></div> : null}
-      <Button type="submit" disabled={busy || uploading || !body.trim()}>{busy ? "Sending…" : internal ? "Add note" : "Send reply"}</Button>
+      <Button type="submit" className="mt-3" disabled={busy || uploading || !body.trim()}>{busy ? "Sending…" : internal ? "Add note" : "Send reply"}</Button>
     </form>
   );
 }

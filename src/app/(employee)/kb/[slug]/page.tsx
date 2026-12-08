@@ -16,13 +16,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   try { a = await getPublishedBySlug(prisma, actor, slug); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   return (
     <AppShell>
-      <p className="mb-2 text-sm"><Link href="/kb" className="text-blue-700 underline">Knowledge base</Link></p>
+      <p className="mb-2 text-sm"><Link href="/kb" className="font-medium text-link hover:underline">Knowledge base</Link></p>
       <article className="max-w-3xl">
-        <h1 className="text-2xl font-semibold text-gray-900">{a.title}</h1>
-        <p className="mt-1 text-xs text-gray-600">{a.categoryName ? `${a.categoryName} · ` : ""}Updated {a.updatedAt.slice(0, 10)}</p>
+        <h1 className="text-2xl font-semibold text-ink">{a.title}</h1>
+        <p className="mt-1 text-xs text-muted">{a.categoryName ? `${a.categoryName} · ` : ""}Updated {a.updatedAt.slice(0, 10)}</p>
         {/* Plain text on purpose: React escapes it, whitespace is kept, nothing is interpreted as markup. */}
-        <div className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-gray-900">{a.body}</div>
-        <p className="mt-8 text-sm text-gray-700">Did this not solve it? <Link href="/my/tickets/new" className="text-blue-700 underline">Create a ticket</Link>.</p>
+        <div className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-ink">{a.body}</div>
+        <p className="mt-8 text-sm text-ink-2">Did this not solve it? <Link href="/my/tickets/new" className="font-medium text-link hover:underline">Create a ticket</Link>.</p>
       </article>
     </AppShell>
   );

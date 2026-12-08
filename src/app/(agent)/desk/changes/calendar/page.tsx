@@ -23,19 +23,19 @@ export default async function ChangeCalendar({ searchParams }: { searchParams: P
   return (
     <AppShell>
       <PageHeader title="Change calendar" description={`${from.toISOString().slice(0, 10)} to ${new Date(to.getTime() - DAY).toISOString().slice(0, 10)} (UTC). Overlapping windows are flagged; nothing is blocked.`} />
-      <p className="mb-3 flex gap-4 text-sm"><Link href="/desk/changes" className="text-blue-700 underline">All changes</Link><Link href={`/desk/changes/calendar?from=${prev}`} className="text-blue-700 underline">Earlier</Link><Link href={`/desk/changes/calendar?from=${next}`} className="text-blue-700 underline">Later</Link></p>
-      {items.length === 0 ? <p className="text-sm text-gray-600">No planned changes in this period.</p> : (
+      <p className="mb-3 flex gap-4 text-sm"><Link href="/desk/changes" className="font-medium text-link hover:underline">All changes</Link><Link href={`/desk/changes/calendar?from=${prev}`} className="font-medium text-link hover:underline">Earlier</Link><Link href={`/desk/changes/calendar?from=${next}`} className="font-medium text-link hover:underline">Later</Link></p>
+      {items.length === 0 ? <p className="text-sm text-muted">No planned changes in this period.</p> : (
         <ol className="space-y-4">
           {[...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, list]) => (
             <li key={day}>
-              <h2 className="text-sm font-semibold">{day}</h2>
+              <h2 className="section-title" style={{ margin: "0 0 8px" }}>{day}</h2>
               <ul className="mt-1 space-y-1">
                 {list.map((c) => (
-                  <li key={c.reference} className="rounded-md border border-gray-200 bg-white p-2 text-sm">
-                    <Link href={`/desk/changes/${c.reference}`} className="text-blue-700 underline">{c.reference}</Link> {c.title}
-                    <span className="ml-2 text-xs text-gray-600">{hm(c.plannedStart!)}-{hm(c.plannedEnd!)} · {c.type} · risk {c.risk}</span>
+                  <li key={c.reference} className="rounded-md border border-line bg-surface p-2 text-sm">
+                    <Link href={`/desk/changes/${c.reference}`} className="font-medium text-link hover:underline">{c.reference}</Link> {c.title}
+                    <span className="ml-2 text-xs text-muted">{hm(c.plannedStart!)}-{hm(c.plannedEnd!)} · {c.type} · risk {c.risk}</span>
                     <span className={`ml-2 rounded px-1.5 py-0.5 text-xs ${STATUS_STYLE[c.status]}`}>{c.tentative ? "tentative (awaiting approval)" : c.status}</span>
-                    {c.conflictsWith.length > 0 ? <span role="note" className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-900">Overlaps {c.conflictsWith.join(", ")}</span> : null}
+                    {c.conflictsWith.length > 0 ? <span role="note" className="ml-2 rounded bg-danger-bg px-1.5 py-0.5 text-xs text-danger-fg">Overlaps {c.conflictsWith.join(", ")}</span> : null}
                   </li>
                 ))}
               </ul>

@@ -54,28 +54,38 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
   return (
     <AppShell>
       <LivePoller />
-      <PageHeader title="Service desk" />
-      <p className="mb-3 flex gap-4 text-sm"><Link href="/desk/tickets/new" className="text-blue-700 underline">Log a ticket for an employee</Link><Link href="/desk/dashboard" className="text-blue-700 underline">Dashboard</Link><Link href="/desk/kb" className="text-blue-700 underline">Knowledge base articles</Link><Link href="/kb" className="text-blue-700 underline">Read the knowledge base</Link>{heldMail > 0 ? <Link href="/desk/inbox" className="font-medium text-blue-700 underline">E-mails waiting for review ({heldMail})</Link> : null}{loadConfig().CHANGES_ENABLED ? <Link href="/desk/changes" className="text-blue-700 underline">Change requests</Link> : null}</p>
-      <nav aria-label="Queues" className="mb-3 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <Link key={t.view} href={href({ view: t.view, page: 1 })} aria-current={t.view === view ? "page" : undefined}
-            className={`rounded-full border px-3 py-1 text-sm ${t.view === view ? "border-blue-700 bg-blue-700 text-white" : "border-gray-300 bg-white text-gray-800 hover:bg-gray-50"}`}>{t.label}</Link>
-        ))}
-      </nav>
-      <form method="get" className="mb-3 flex flex-wrap items-end gap-2" role="search">
-        <input type="hidden" name="view" value={view} />
-        <div><label htmlFor="f-q" className="block text-xs text-gray-600">Search</label><input id="f-q" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="rounded-md border border-gray-300 px-2 py-1 text-sm" placeholder="Reference or words" /></div>
-        <div><label htmlFor="f-status" className="block text-xs text-gray-600">Status</label>
-          <select id="f-status" name="status" defaultValue={sp.status ?? ""} className="rounded-md border border-gray-300 px-2 py-1 text-sm"><option value="">Any</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
-        <div><label htmlFor="f-priority" className="block text-xs text-gray-600">Priority</label>
-          <select id="f-priority" name="priority" defaultValue={sp.priority ?? ""} className="rounded-md border border-gray-300 px-2 py-1 text-sm"><option value="">Any</option>{["p1", "p2", "p3", "p4"].map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}</select></div>
-        <div><label htmlFor="f-sort" className="block text-xs text-gray-600">Sort</label>
-          <select id="f-sort" name="sortBy" defaultValue={sortBy} className="rounded-md border border-gray-300 px-2 py-1 text-sm"><option value="createdAt">Newest</option><option value="priority">Priority</option><option value="resolveDueAt">Resolution due</option><option value="updatedAt">Last updated</option></select></div>
-        <button type="submit" className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50">Apply</button>
-      </form>
-      <Card><TicketTable rows={result.data} basePath="/desk/tickets" showQueue /></Card>
-      <p className="mt-2 text-xs text-gray-500">{result.meta.total} ticket{result.meta.total === 1 ? "" : "s"}</p>
+      <PageHeader title="Service desk" description="Work your queues: tickets assigned to you, your groups, triage and anything close to breaching."
+        actions={<>
+          {heldMail > 0 ? <Link href="/desk/inbox" className="btn btn-ghost" style={{ height: 38 }}>E-mails waiting for review ({heldMail})</Link> : null}
+          {can(actor.role, "ticket.create.assisted") ? <Link href="/desk/tickets/new" className="btn btn-primary" style={{ height: 38 }}>Log a ticket for an employee</Link> : null}
+        </>} />
+      <QueueNav tabs={tabs} view={view} href={href} />
+      <section className="panel" style={{ padding: "0.85rem 1rem", marginBottom: 14 }}>
+        <form method="get" className="flex flex-wrap items-end gap-3" role="search">
+          <input type="hidden" name="view" value={view} />
+          <div style={{ flex: "1 1 220px" }}><label htmlFor="f-q" className="field-label">Search</label><input id="f-q" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="input" placeholder="Reference or words" /></div>
+          <div><label htmlFor="f-status" className="field-label">Status</label>
+            <select id="f-status" name="status" defaultValue={sp.status ?? ""} className="select"><option value="">Any</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
+          <div><label htmlFor="f-priority" className="field-label">Priority</label>
+            <select id="f-priority" name="priority" defaultValue={sp.priority ?? ""} className="select"><option value="">Any</option>{["p1", "p2", "p3", "p4"].map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}</select></div>
+          <div><label htmlFor="f-sort" className="field-label">Sort</label>
+            <select id="f-sort" name="sortBy" defaultValue={sortBy} className="select"><option value="createdAt">Newest</option><option value="priority">Priority</option><option value="resolveDueAt">Resolution due</option><option value="updatedAt">Last updated</option></select></div>
+          <button type="submit" className="btn btn-ghost" style={{ height: 38 }}>Apply</button>
+        </form>
+      </section>
+      <Card padded={false}><TicketTable rows={result.data} basePath="/desk/tickets" showQueue /></Card>
+      <p className="muted" style={{ fontSize: "0.75rem", marginTop: 10 }}>{result.meta.total} ticket{result.meta.total === 1 ? "" : "s"}</p>
       <Pager page={result.meta.page} totalPages={result.meta.totalPages} hrefFor={(p) => href({ page: p })} />
     </AppShell>
+  );
+}
+
+function QueueNav({ tabs, view, href }: { tabs: { view: View; label: string }[]; view: View; href: (over: Record<string, string | number | undefined>) => string }) {
+  return (
+    <nav aria-label="Queues" className="tab-row" style={{ marginBottom: 14 }}>
+      {tabs.map((t) => (
+        <Link key={t.view} href={href({ view: t.view, page: 1 })} aria-current={t.view === view ? "page" : undefined} className={`pill-filter${t.view === view ? " active" : ""}`}>{t.label}</Link>
+      ))}
+    </nav>
   );
 }

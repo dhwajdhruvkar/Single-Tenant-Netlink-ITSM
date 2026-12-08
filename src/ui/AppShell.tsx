@@ -1,17 +1,44 @@
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
+import { loadConfig } from "@/platform/config/env";
+import { prisma } from "@/platform/db/prisma";
+import { getPageActor } from "@/platform/http/pageActor";
 import { isMaintenanceOn } from "@/platform/http/maintenance";
-import { NotificationBell } from "@/ui/notifications/NotificationBell";
+import { checkLocalEnvironment, localOnlySettingsRequested } from "@/platform/localOnly";
+import { buildNav, RAIL_COOKIE } from "@/ui/shell/nav";
+import { ShellFrame, type ShellUser } from "@/ui/shell/ShellFrame";
 
-// Application shell. Navigation items are role-aware from Phase 3; for now it is a static frame.
-export function AppShell({ children }: { children: ReactNode }) {
+// Application shell (Netlink Support layout): graphite navigation rail, top bar, scrolling content region. The navigation is built here on
+// the server from the signed-in actor; the page itself still checks permissions.
+export async function AppShell({ children }: { children: ReactNode }) {
+  const actor = await getPageActor();
+  const cfg = loadConfig();
+  const maintenance = isMaintenanceOn();
+  const banner = maintenance ? (
+    <p role="status" style={{ margin: 0, padding: "0.55rem 1.25rem", fontSize: "0.82rem", background: "var(--warning-bg)", color: "var(--warning-fg)", borderBottom: "1px solid var(--warning-border)" }}>
+      The system is in read-only maintenance. You can read tickets, but changes and sign-in are paused for a few minutes.
+    </p>
+  ) : null;
+
+  if (!actor) {
+    // Signed-out pages that still use the shell (none today) get the content region only.
+    return <main className="page-pad">{banner}{children}</main>;
+  }
+
+  const employee = await prisma.employee.findUnique({ where: { id: actor.employeeId }, select: { displayName: true, mail: true, userPrincipalName: true, jobTitle: true } });
+  const user: ShellUser = {
+    name: employee?.displayName ?? "Signed in",
+    email: employee?.mail ?? employee?.userPrincipalName ?? "",
+    jobTitle: employee?.jobTitle ?? null,
+    role: actor.role,
+  };
+  const localDemo = localOnlySettingsRequested(cfg) && checkLocalEnvironment().ok;
+  const nav = buildNav(actor, cfg, { localDemo });
+  const railCollapsed = (await cookies()).get(RAIL_COOKIE)?.value === "collapsed";
+
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
-      <header className="flex h-12 items-center border-b border-gray-200 bg-white px-4">
-        <span className="text-sm font-semibold">Netlink ITSM</span>
-        <span className="ml-auto"><NotificationBell /></span>
-      </header>
-      {isMaintenanceOn() ? <p role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">The system is in read-only maintenance. You can read tickets, but changes and sign-in are paused for a few minutes.</p> : null}
-      <main className="mx-auto w-full max-w-6xl flex-1 p-6">{children}</main>
-    </div>
+    <ShellFrame nav={nav} user={user} initialCollapsed={railCollapsed} banner={banner}>
+      {children}
+    </ShellFrame>
   );
 }

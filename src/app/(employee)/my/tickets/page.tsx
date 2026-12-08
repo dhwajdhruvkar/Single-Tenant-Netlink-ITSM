@@ -7,6 +7,7 @@ import { loadConfig } from "@/platform/config/env";
 import { prisma } from "@/platform/db/prisma";
 import { getPageActor } from "@/platform/http/pageActor";
 import { AppShell } from "@/ui/AppShell";
+import { StatCard } from "@/ui/ds/display";
 import { Card, PageHeader } from "@/ui/primitives";
 import { Pager, TicketTable } from "@/ui/tickets/TicketTable";
 import { LivePoller } from "@/ui/tickets/useLivePolling";
@@ -30,20 +31,26 @@ export default async function MyTicketsPage({ searchParams }: { searchParams: Pr
   return (
     <AppShell>
       <LivePoller />
-      <PageHeader title="My tickets" />
-      <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Your tickets at a glance">
+      <PageHeader title="My tickets" description="Every request you have raised and where each one stands."
+        actions={<>
+          <Link href="/kb" className="btn btn-ghost" style={{ height: 38 }}>Knowledge base</Link>
+          <Link href="/my/tickets/new" className="btn btn-primary" style={{ height: 38 }}>Create a new ticket</Link>
+        </>} />
+      <section className="grid-kpis stagger" style={{ gap: 14, marginBottom: 16 }} aria-label="Your tickets at a glance">
         {[["Open", summary.open], ["Waiting for your reply", summary.awaitingMyReply], ["Resolved, please confirm", summary.resolvedToConfirm], ["Closed in the last 30 days", summary.closedLast30Days]].map(([k, v]) => (
-          <div key={k} className="rounded-lg border border-gray-200 bg-white p-3"><dt className="text-xs text-gray-600">{k}</dt><dd className="text-xl font-semibold tabular-nums">{v}</dd></div>
+          <StatCard key={k} label={String(k)} value={v} />
         ))}
-      </dl>
-      <p className="mb-3"><Link href="/my/tickets/new" className="text-sm text-blue-700 underline">Create a new ticket</Link> <span aria-hidden="true">·</span> <Link href="/kb" className="text-sm text-blue-700 underline">Knowledge base</Link>{waitingForMe > 0 ? <> <span aria-hidden="true">·</span> <Link href="/my/approvals" className="text-sm font-medium text-blue-700 underline">Approvals waiting for you ({waitingForMe})</Link></> : null}</p>
-      <form method="get" className="mb-3 flex flex-wrap items-end gap-2" role="search">
-        <div><label htmlFor="m-q" className="block text-xs text-gray-600">Search</label><input id="m-q" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="rounded-md border border-gray-300 px-2 py-1 text-sm" /></div>
-        <div><label htmlFor="m-status" className="block text-xs text-gray-600">Status</label>
-          <select id="m-status" name="status" defaultValue={sp.status ?? ""} className="rounded-md border border-gray-300 px-2 py-1 text-sm"><option value="">Any</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
-        <button type="submit" className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50">Apply</button>
+      </section>
+      <p className="mb-3"><Link href="/my/tickets/new" className="text-sm font-medium text-link hover:underline">Create a new ticket</Link> <span aria-hidden="true">·</span> <Link href="/kb" className="text-sm font-medium text-link hover:underline">Knowledge base</Link>{waitingForMe > 0 ? <> <span aria-hidden="true">·</span> <Link href="/my/approvals" className="text-sm font-medium font-medium text-link hover:underline">Approvals waiting for you ({waitingForMe})</Link></> : null}</p>
+      <section className="panel" style={{ padding: "0.85rem 1rem", marginBottom: 14 }}>
+      <form method="get" className="flex flex-wrap items-end gap-3" role="search">
+        <div style={{ flex: "1 1 240px" }}><label htmlFor="m-q" className="field-label">Search</label><input id="m-q" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="input" placeholder="Reference or words" /></div>
+        <div><label htmlFor="m-status" className="field-label">Status</label>
+          <select id="m-status" name="status" defaultValue={sp.status ?? ""} className="input w-auto"><option value="">Any</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
+        <button type="submit" className="btn btn-ghost" style={{ height: 38 }}>Apply</button>
       </form>
-      <Card><TicketTable rows={result.data} basePath="/my/tickets" showQueue={false} /></Card>
+      </section>
+      <Card padded={false}><TicketTable rows={result.data} basePath="/my/tickets" showQueue={false} /></Card>
       <Pager page={result.meta.page} totalPages={result.meta.totalPages} hrefFor={href} />
     </AppShell>
   );

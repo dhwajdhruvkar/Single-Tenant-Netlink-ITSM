@@ -84,18 +84,18 @@ export function AttachmentPicker({
 
   return (
     <div className="mb-4">
-      <label htmlFor={inputId} className="block text-sm font-medium text-gray-800">Attachments (optional)</label>
-      <p className="text-xs text-gray-500">Up to {maxFiles} files, {formatBytes(maxBytes)} each. Screenshots, PDFs, Office files, text and zip files are accepted.</p>
+      <label htmlFor={inputId} className="field-label">Attachments (optional)</label>
+      <p className="text-xs text-muted">Up to {maxFiles} files, {formatBytes(maxBytes)} each. Screenshots, PDFs, Office files, text and zip files are accepted.</p>
       <input id={inputId} type="file" multiple className="mt-1 block text-sm" onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
       <ul aria-live="polite" className="mt-2 space-y-1">
         {items.map((i) => (
           <li key={i.key} className="flex items-center gap-2 text-sm">
-            <span className={i.state === "error" ? "text-red-700" : "text-gray-900"}>{i.name}</span>
-            <span className="text-xs text-gray-500">({formatBytes(i.size)})</span>
-            {i.state === "uploading" ? <span className="text-xs text-gray-500">Uploading…</span> : null}
-            {i.state === "done" ? <span className="text-xs text-green-700">Uploaded</span> : null}
-            {i.state === "error" ? <span role="alert" className="text-xs text-red-700">{i.error}</span> : null}
-            <button type="button" className="text-xs text-blue-700 underline" onClick={() => remove(i)} aria-label={`Remove ${i.name}`}>Remove</button>
+            <span className={i.state === "error" ? "text-danger-fg" : "text-ink"}>{i.name}</span>
+            <span className="text-xs text-muted">({formatBytes(i.size)})</span>
+            {i.state === "uploading" ? <span className="text-xs text-muted">Uploading…</span> : null}
+            {i.state === "done" ? <span className="text-xs text-success-fg">Uploaded</span> : null}
+            {i.state === "error" ? <span role="alert" className="text-xs text-danger-fg">{i.error}</span> : null}
+            <button type="button" className="text-xs font-medium text-link hover:underline" onClick={() => remove(i)} aria-label={`Remove ${i.name}`}>Remove</button>
           </li>
         ))}
       </ul>

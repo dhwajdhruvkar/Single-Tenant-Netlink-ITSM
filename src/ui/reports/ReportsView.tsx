@@ -21,14 +21,14 @@ export function ReportsView({ summary: s, groups, basePath, canExport, from, to 
   return (
     <div className="space-y-4">
       <form method="get" action={basePath} className="flex flex-wrap items-end gap-2" role="search" aria-label="Report period">
-        <div><label htmlFor="r-from" className="block text-xs text-gray-600">From</label><input id="r-from" type="date" name="from" defaultValue={from} className="rounded-md border border-gray-300 px-2 py-1 text-sm" /></div>
-        <div><label htmlFor="r-to" className="block text-xs text-gray-600">To (inclusive)</label><input id="r-to" type="date" name="to" defaultValue={to} className="rounded-md border border-gray-300 px-2 py-1 text-sm" /></div>
-        <div><label htmlFor="r-group" className="block text-xs text-gray-600">Group</label>
-          <select id="r-group" name="groupId" defaultValue={s.groupId ?? ""} className="rounded-md border border-gray-300 px-2 py-1 text-sm"><option value="">{s.scope === "all" ? "All groups" : "All my groups"}</option>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
-        <button type="submit" className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50">Apply</button>
-        {canExport ? <a href={`/api/reports/export.csv?${exportQuery}`} className="rounded-md border border-gray-300 px-3 py-1 text-sm text-blue-700 hover:bg-gray-50">Download CSV</a> : null}
+        <div><label htmlFor="r-from" className="field-label">From</label><input id="r-from" type="date" name="from" defaultValue={from} className="input w-auto" /></div>
+        <div><label htmlFor="r-to" className="field-label">To (inclusive)</label><input id="r-to" type="date" name="to" defaultValue={to} className="input w-auto" /></div>
+        <div><label htmlFor="r-group" className="field-label">Group</label>
+          <select id="r-group" name="groupId" defaultValue={s.groupId ?? ""} className="input w-auto"><option value="">{s.scope === "all" ? "All groups" : "All my groups"}</option>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+        <button type="submit" className="btn btn-ghost">Apply</button>
+        {canExport ? <a href={`/api/reports/export.csv?${exportQuery}`} className="btn btn-ghost">Download CSV</a> : null}
       </form>
-      <p className="text-xs text-gray-600">
+      <p className="text-xs text-muted">
         {s.scope === "all" ? "All tickets" : "Tickets assigned to you or your groups"} · created {from} to {to} (UTC days, inclusive) · generated {s.generatedAt.slice(0, 16).replace("T", " ")} UTC
       </p>
 
@@ -53,11 +53,11 @@ export function ReportsView({ summary: s, groups, basePath, canExport, from, to 
       </div>
 
       <Card>
-        <h2 className="mb-2 text-sm font-medium text-gray-900">Resolved by agent</h2>
-        {s.perAgent.length === 0 ? <p className="text-sm text-gray-600">No tickets were resolved in this period.</p> : (
-          <table className="w-full text-left text-sm">
-            <thead><tr className="text-xs text-gray-600"><th scope="col" className="py-1">Agent</th><th scope="col">Resolved</th><th scope="col">Median time to resolve</th></tr></thead>
-            <tbody>{s.perAgent.map((a) => <tr key={a.employeeId} className="border-t border-gray-100"><th scope="row" className="py-1.5 font-normal">{a.name}</th><td className="tabular-nums">{a.resolved}</td><td>{formatMinutes(a.medianMinutes)}</td></tr>)}</tbody>
+        <h2 className="section-title" style={{ margin: "0 0 8px" }}>Resolved by agent</h2>
+        {s.perAgent.length === 0 ? <p className="text-sm text-muted">No tickets were resolved in this period.</p> : (
+          <table className="data-table">
+            <thead><tr className="text-xs text-muted"><th scope="col">Agent</th><th scope="col">Resolved</th><th scope="col">Median time to resolve</th></tr></thead>
+            <tbody>{s.perAgent.map((a) => <tr key={a.employeeId} className="border-t border-line"><th scope="row" className="py-1.5 font-normal">{a.name}</th><td className="tabular-nums">{a.resolved}</td><td>{formatMinutes(a.medianMinutes)}</td></tr>)}</tbody>
           </table>
         )}
       </Card>

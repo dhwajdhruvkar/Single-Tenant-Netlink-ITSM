@@ -29,17 +29,17 @@ function Card({ m }: { m: HeldDTO }) {
   }
 
   return (
-    <li className="rounded-md border border-gray-200 bg-white p-4">
-      <h2 className="font-semibold">{m.subject}</h2>
-      <p className="text-xs text-gray-600">From {m.fromName ? `${m.fromName} ` : ""}&lt;{m.fromAddress}&gt; · {m.receivedAt.slice(0, 16).replace("T", " ")} UTC</p>
-      <p className="mt-1 text-sm text-amber-900">{REASON[m.reason] ?? "Held for review."}</p>
+    <li className="panel" style={{ padding: "1rem 1.1rem" }}>
+      <h2 className="section-title" style={{ margin: "0 0 8px" }}>{m.subject}</h2>
+      <p className="text-xs text-muted">From {m.fromName ? `${m.fromName} ` : ""}&lt;{m.fromAddress}&gt; · {m.receivedAt.slice(0, 16).replace("T", " ")} UTC</p>
+      <p className="mt-1 text-sm text-warning-fg">{REASON[m.reason] ?? "Held for review."}</p>
       {/* plain text only: nothing in an e-mail is interpreted as markup */}
-      <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-gray-50 p-2 text-sm">{m.text}</pre>
-      {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
+      <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-2 p-2 text-sm">{m.text}</pre>
+      {error ? <p role="alert" className="mt-2 text-sm text-danger-fg">{error}</p> : null}
       <div className="mt-3">
         <p className="text-sm font-medium">Create a ticket for…</p>
         {who ? (
-          <p className="mt-1 text-sm">{who.displayName} <button type="button" className="text-xs text-blue-700 underline" onClick={() => setWho(null)}>change</button></p>
+          <p className="mt-1 text-sm">{who.displayName} <button type="button" className="text-xs font-medium text-link hover:underline" onClick={() => setWho(null)}>change</button></p>
         ) : (
           <div className="mt-1 max-w-sm"><EmployeeSearch onSelect={(e) => setWho({ id: e.id, displayName: e.displayName })} /></div>
         )}
@@ -53,6 +53,6 @@ function Card({ m }: { m: HeldDTO }) {
 }
 
 export function HeldMail({ items }: { items: HeldDTO[] }) {
-  if (items.length === 0) return <p className="text-sm text-gray-600">No e-mails are waiting.</p>;
+  if (items.length === 0) return <p className="text-sm text-muted">No e-mails are waiting.</p>;
   return <ul className="space-y-3">{items.map((m) => <Card key={m.id} m={m} />)}</ul>;
 }

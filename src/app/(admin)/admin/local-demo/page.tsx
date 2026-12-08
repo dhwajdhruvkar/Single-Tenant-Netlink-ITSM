@@ -38,7 +38,7 @@ export default async function LocalDemoPage() {
       <PageHeader title="Local demo: sandboxed messages" description="Nothing here left this computer. Mail and Teams posts are written to files instead of being sent." />
       <div className="space-y-4">
         <Card>
-          <h2 className="font-semibold">Settings</h2>
+          <h2 className="section-title" style={{ margin: "0 0 8px" }}>Settings</h2>
           <ul className="mt-2 text-sm">
             <li>Outbound e-mail: <strong>{cfg.EMAIL_PROVIDER}</strong></li>
             <li>Teams: <strong>{cfg.TEAMS_NOTIFICATIONS_ENABLED ? cfg.TEAMS_PROVIDER : "off"}</strong></li>
@@ -46,18 +46,18 @@ export default async function LocalDemoPage() {
             <li>Directory: <strong>{cfg.DIRECTORY_PROVIDER}</strong></li>
             <li>Attachments: <strong>{cfg.STORAGE_PROVIDER}</strong> storage, files are not virus-scanned locally</li>
           </ul>
-          <p className="mt-2 text-xs text-gray-600">To send a test e-mail into the support mailbox run <code>npm run demo:mail</code> (see docs/demo/local-demo.md). Addresses containing <code>+fail@</code> fail on purpose so retries can be shown.</p>
+          <p className="mt-2 text-xs text-muted">To send a test e-mail into the support mailbox run <code>npm run demo:mail</code> (see docs/demo/local-demo.md). Addresses containing <code>+fail@</code> fail on purpose so retries can be shown.</p>
         </Card>
 
         <Card>
-          <h2 className="font-semibold">Captured e-mail ({mail.length})</h2>
-          {mail.length === 0 ? <p className="mt-2 text-sm text-gray-600">No e-mail captured yet.</p> : (
+          <h2 className="section-title" style={{ margin: "0 0 8px" }}>Captured e-mail ({mail.length})</h2>
+          {mail.length === 0 ? <p className="mt-2 text-sm text-muted">No e-mail captured yet.</p> : (
             <ul className="mt-2 divide-y text-sm">
               {mail.map((m) => (
                 <li key={m.file} className="py-2">
                   <div className="font-medium">{m.data.subject}</div>
-                  <div className="text-xs text-gray-600">to {m.data.to} at {when(m.data.capturedAt)}</div>
-                  <details className="mt-1"><summary className="cursor-pointer text-xs text-blue-700">Show text</summary><pre className="mt-1 whitespace-pre-wrap text-xs">{m.data.text}</pre></details>
+                  <div className="text-xs text-muted">to {m.data.to} at {when(m.data.capturedAt)}</div>
+                  <details className="mt-1"><summary className="cursor-pointer text-xs text-link">Show text</summary><pre className="mt-1 whitespace-pre-wrap text-xs">{m.data.text}</pre></details>
                 </li>
               ))}
             </ul>
@@ -65,13 +65,13 @@ export default async function LocalDemoPage() {
         </Card>
 
         <Card>
-          <h2 className="font-semibold">Captured Teams posts ({teams.length})</h2>
-          {teams.length === 0 ? <p className="mt-2 text-sm text-gray-600">No Teams posts captured yet.</p> : (
+          <h2 className="section-title" style={{ margin: "0 0 8px" }}>Captured Teams posts ({teams.length})</h2>
+          {teams.length === 0 ? <p className="mt-2 text-sm text-muted">No Teams posts captured yet.</p> : (
             <ul className="mt-2 divide-y text-sm">
               {teams.map((t) => (
                 <li key={t.file} className="py-2">
                   <div className="font-medium">{t.data.message.title}</div>
-                  <div className="text-xs text-gray-600">channel {t.data.channel} at {when(t.data.capturedAt)}</div>
+                  <div className="text-xs text-muted">channel {t.data.channel} at {when(t.data.capturedAt)}</div>
                   <ul className="mt-1 text-xs">{t.data.message.facts.map(([k, v]) => <li key={k}>{k}: {v}</li>)}</ul>
                 </li>
               ))}
@@ -80,14 +80,14 @@ export default async function LocalDemoPage() {
         </Card>
 
         <Card>
-          <h2 className="font-semibold">Test mail waiting in the support inbox ({inbox.length})</h2>
-          {inbox.length === 0 ? <p className="mt-2 text-sm text-gray-600">The inbox folder is empty (the worker turns messages into tickets every few minutes).</p> : (
+          <h2 className="section-title" style={{ margin: "0 0 8px" }}>Test mail waiting in the support inbox ({inbox.length})</h2>
+          {inbox.length === 0 ? <p className="mt-2 text-sm text-muted">The inbox folder is empty (the worker turns messages into tickets every few minutes).</p> : (
             <ul className="mt-2 text-sm">{inbox.map((i) => <li key={i.file}>{i.data.from}: {i.data.subject}</li>)}</ul>
           )}
         </Card>
 
         <Card>
-          <h2 className="font-semibold">Notification jobs</h2>
+          <h2 className="section-title" style={{ margin: "0 0 8px" }}>Notification jobs</h2>
           <table className="mt-2 w-full text-left text-xs">
             <thead><tr><th>Kind</th><th>Status</th><th>Attempts</th><th>Created</th><th>Next try</th><th>Last error</th></tr></thead>
             <tbody>

@@ -21,18 +21,18 @@ export default async function ManageArticles({ searchParams }: { searchParams: P
   return (
     <AppShell>
       <PageHeader title="Knowledge base articles" description="Write drafts and submit them for review. A manager publishes." />
-      <p className="mb-3"><Link href="/desk/kb/new" className="text-sm text-blue-700 underline">Write a new article</Link></p>
+      <p className="mb-3"><Link href="/desk/kb/new" className="text-sm font-medium text-link hover:underline">Write a new article</Link></p>
       <form method="get" role="search" className="mb-3 flex flex-wrap items-end gap-2">
-        <div><label htmlFor="kb-s" className="block text-xs text-gray-600">Search</label><input id="kb-s" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="rounded-md border border-gray-300 px-2 py-1 text-sm" /></div>
-        <div><label htmlFor="kb-st" className="block text-xs text-gray-600">Status</label><select id="kb-st" name="status" defaultValue={status ?? ""} className="rounded-md border border-gray-300 px-2 py-1 text-sm"><option value="">Any</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
-        <button type="submit" className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50">Apply</button>
+        <div><label htmlFor="kb-s" className="field-label">Search</label><input id="kb-s" name="q" defaultValue={sp.q ?? ""} maxLength={100} className="input w-auto" /></div>
+        <div><label htmlFor="kb-st" className="field-label">Status</label><select id="kb-st" name="status" defaultValue={status ?? ""} className="input w-auto"><option value="">Any</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
+        <button type="submit" className="btn btn-ghost">Apply</button>
       </form>
       <Card>
-        {articles.length === 0 ? <p className="text-sm text-gray-600">No articles.</p> : (
-          <table className="w-full text-left text-sm">
+        {articles.length === 0 ? <p className="text-sm text-muted">No articles.</p> : (
+          <table className="data-table">
             <caption className="sr-only">Articles</caption>
-            <thead className="border-b text-xs uppercase text-gray-500"><tr><th scope="col" className="px-2 py-1">Title</th><th scope="col" className="px-2 py-1">Status</th><th scope="col" className="px-2 py-1">Readers</th><th scope="col" className="px-2 py-1">Updated</th></tr></thead>
-            <tbody>{articles.map((a) => <tr key={a.id} className="border-b border-gray-100"><th scope="row" className="px-2 py-1 font-normal"><Link href={`/desk/kb/${a.id}`} className="text-blue-700 underline">{a.title}</Link></th><td className="px-2 py-1">{a.status.replace("_", " ")}</td><td className="px-2 py-1">{a.audience === "agents" ? "agents" : "everyone"}</td><td className="px-2 py-1">{a.updatedAt.slice(0, 10)}</td></tr>)}</tbody>
+            <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Readers</th><th scope="col">Updated</th></tr></thead>
+            <tbody>{articles.map((a) => <tr key={a.id} className="border-b border-line"><th scope="row" className="px-2 py-1 font-normal"><Link href={`/desk/kb/${a.id}`} className="font-medium text-link hover:underline">{a.title}</Link></th><td>{a.status.replace("_", " ")}</td><td>{a.audience === "agents" ? "agents" : "everyone"}</td><td>{a.updatedAt.slice(0, 10)}</td></tr>)}</tbody>
           </table>
         )}
       </Card>

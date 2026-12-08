@@ -9,11 +9,12 @@ export function RequesterActions({ reference, version, statuses, refresh }: { re
   const [confirmCancel, setConfirmCancel] = useState(false);
   if (statuses.length === 0) return null;
   const go = (to: string, extra: Record<string, unknown> = {}) => run("/status", "POST", { to, ...extra });
-  const btn = "rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50";
+  const btn = "btn btn-ghost";
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Ticket actions">
-      {error ? <p role="alert" className="w-full rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{error.message}</p> : null}
+    <div className="panel flex flex-wrap items-center gap-2" style={{ padding: "1.1rem 1.2rem" }} role="group" aria-label="Ticket actions">
+      <h2 className="label w-full" style={{ margin: "0 0 2px" }}>Your request</h2>
+      {error ? <p role="alert" className="w-full rounded border border-danger-border bg-danger-bg p-2 text-sm text-danger-fg">{error.message}</p> : null}
       {statuses.includes("closed") ? <button type="button" className={btn} disabled={busy} onClick={() => go("closed")}>Confirm it is resolved</button> : null}
       {statuses.includes("in_progress") ? <button type="button" className={btn} disabled={busy} onClick={() => go("in_progress")}>Reopen, it is not fixed</button> : null}
       {statuses.includes("cancelled") ? (
